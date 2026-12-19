@@ -1,0 +1,9 @@
+{
+  "expectedErrorPath": "content.prompt",
+  "content": {
+    "readingPassage": "The reading claims three advantages of vertical farms.",
+    "lecturePoints": "The professor challenges each claim regarding energy costs and pollination.",
+    "minWords": 150
+  },
+  "answerKey": {}
+}

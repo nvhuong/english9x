@@ -1,0 +1,70 @@
+{
+  "code": "APTIS_S_LONG_TURN_POSTER",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Aptis ESOL Speaking Part 3-4 Long Turn (1m prep, 2m speak)",
+    "type": "object",
+    "properties": {
+      "topic": {
+        "title": "Long-turn theme",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 600,
+        "pattern": "\\S"
+      },
+      "bulletPoints": {
+        "title": "Three sub-questions to address in 2 minutes",
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 4,
+        "items": {
+          "title": "Entry",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        }
+      },
+      "prepareSeconds": {
+        "title": "Preparation time (s)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120
+      },
+      "speakSeconds": {
+        "title": "Speaking time (s)",
+        "type": "integer",
+        "minimum": 60,
+        "maximum": 180
+      }
+    },
+    "required": [
+      "topic",
+      "bulletPoints"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Speaking model answer & examiner notes",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

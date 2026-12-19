@@ -1,27 +1,71 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState } from '../../design';
+import { Badge, Button, EmptyState, cn } from '../../design';
 import { FormAlert } from '../auth/components';
+import { EXAM_CATALOG_ORDER, examUiMeta } from '../exam/examMeta';
 import { percent } from './format';
 import { useWeakness } from './queries';
 import type { Recommendation, TypeRate } from './types';
 
-/** /results/weakness: the share of right answers per question type over my scored tests, worst first, and the method lessons of my courses to open next (F38). */
+/** /results/weakness: the share of right answers per question type over my scored tests, worst first, with 1-click timed drilling & method lessons. */
 export default function WeaknessPage() {
   const { t } = useTranslation('results');
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const exam = params.get('exam') ?? '';
   const q = useWeakness(exam);
+
+  const setExamFilter = (next: string) => {
+    const p = new URLSearchParams(params);
+    if (!next) p.delete('exam');
+    else p.set('exam', next);
+    setParams(p, { replace: true });
+  };
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 pb-12">
-      <header className="rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
-        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-sunken px-3 py-0.5 text-xs font-semibold text-primary">
-          <span>📊 RADAR ĐỊNH VỊ NĂNG LỰC</span>
+    <div className="mx-auto flex max-w-4xl flex-col gap-7 pb-12">
+      <header className="bg-genz-hero-card rounded-3xl border border-line p-5 shadow-card sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-sans text-2xl font-black tracking-tight text-ink sm:text-3xl">{t('weakness.title')}</h1>
+            <p className="mt-1 text-xs text-muted sm:text-sm">{t('weakness.description')}</p>
+          </div>
+          <div className="inline-flex items-center gap-1 rounded-2xl border border-line bg-sunken/85 p-1">
+            <Link
+              to="/progress"
+              className="rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-ink no-underline transition-colors hover:bg-surface"
+            >
+              📈 Tiến trình học
+            </Link>
+            <span className="rounded-xl bg-primary px-3.5 py-1.5 text-xs font-extrabold text-on-primary shadow-xs">
+              🎯 Radar điểm yếu
+            </span>
+          </div>
         </div>
-        <h1 className="mt-3 font-sans text-3xl font-black tracking-tight text-ink sm:text-4xl">{t('weakness.title')}</h1>
-        <p className="mt-2 text-base leading-relaxed text-muted">{t('weakness.description')}</p>
+
+        <div className="no-scrollbar mt-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line pt-3.5 sm:flex-wrap">
+          <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-muted">{t('weakness.exam')}:</span>
+          {[
+            { code: '', label: t('weakness.allExams') },
+            ...EXAM_CATALOG_ORDER.map((c) => ({ code: c, label: `${examUiMeta(c).icon} ${examUiMeta(c).shortLabel}` })),
+          ].map((pill) => (
+            <button
+              key={pill.code || 'ALL'}
+              type="button"
+              aria-pressed={exam === pill.code}
+              onClick={() => setExamFilter(pill.code)}
+              className={cn(
+                'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition-colors',
+                exam === pill.code
+                  ? 'border-primary bg-primary text-on-primary shadow-xs'
+                  : 'border-line bg-surface text-ink hover:border-primary/40 hover:bg-sunken',
+              )}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
       </header>
-      {q.isPending && <p role="status" className="text-muted">{t('weakness.loading')}</p>}
+      {q.isPending && <p role="status" className="text-sm font-medium text-muted">{t('weakness.loading')}</p>}
       {q.isError && (
         <div className="flex flex-col items-start gap-2">
           <FormAlert>{t('weakness.loadFailed')}</FormAlert>
@@ -31,11 +75,11 @@ export default function WeaknessPage() {
       {q.data && q.data.types.length === 0 && <EmptyState icon="📊" title={t('weakness.empty')} description={t('weakness.emptyHint')} />}
       {q.data && q.data.types.length > 0 && (
         <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between text-xs font-medium text-muted px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-bold text-muted">
             <span>{t('weakness.basedOn', { count: q.data.attempts })}</span>
-            <span>Tự động cập nhật theo kết quả thi gần nhất</span>
+            <Badge tone="mint">Tự động cập nhật theo kết quả mới nhất</Badge>
           </div>
-          <div className="rounded-2xl border border-line bg-surface p-6 shadow-card">
+          <div className="card-bento rounded-3xl p-5 sm:p-6">
             <Rates types={q.data.types} />
           </div>
           <Recommendations items={q.data.recommendations} />
@@ -48,32 +92,48 @@ export default function WeaknessPage() {
 function Rates({ types }: { types: TypeRate[] }) {
   const { t } = useTranslation('results');
   return (
-    <table className="w-full border-collapse text-left text-sm" data-testid="weakness-table">
-      <caption className="sr-only">{t('weakness.tableCaption')}</caption>
-      <thead>
-        <tr className="border-b border-line text-muted">
-          <th scope="col" className="py-2 pr-3 font-semibold">{t('weakness.type')}</th>
-          <th scope="col" className="py-2 pr-3 font-semibold">{t('weakness.rightOfTotal')}</th>
-          <th scope="col" className="py-2 font-semibold">{t('weakness.rate')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {types.map((r) => (
-          <tr key={r.typeCode} data-testid="type-rate" data-type={r.typeCode} className="border-b border-line">
-            <th scope="row" className="py-2 pr-3 font-normal text-ink">{r.typeName}</th>
-            <td className="py-2 pr-3 text-ink">{r.correct} / {r.total}</td>
-            <td className="py-2">
-              <div className="flex items-center gap-2">
-                <div aria-hidden="true" className="h-2 w-32 overflow-hidden rounded-full bg-sunken">
-                  <div className="h-full bg-primary" style={{ width: `${percent(r.rate)}%` }} />
-                </div>
-                <span className="font-semibold text-ink">{t('weakness.percent', { value: percent(r.rate) })}</span>
-              </div>
-            </td>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm" data-testid="weakness-table">
+        <caption className="sr-only">{t('weakness.tableCaption')}</caption>
+        <thead>
+          <tr className="border-b border-line text-xs uppercase tracking-wider text-muted">
+            <th scope="col" className="py-2.5 pr-3 font-bold">{t('weakness.type')}</th>
+            <th scope="col" className="py-2.5 pr-3 font-bold">{t('weakness.rightOfTotal')}</th>
+            <th scope="col" className="py-2.5 pr-3 font-bold">{t('weakness.rate')}</th>
+            <th scope="col" className="py-2.5 text-right font-bold">Luyện ngay</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {types.map((r) => {
+            const pct = percent(r.rate);
+            const barTone = pct >= 80 ? 'bg-mint' : pct >= 50 ? 'bg-warning' : 'bg-accent';
+            return (
+              <tr key={r.typeCode} data-testid="type-rate" data-type={r.typeCode} className="border-b border-line/70 last:border-b-0">
+                <th scope="row" className="py-3 pr-3 font-semibold text-ink">{r.typeName}</th>
+                <td className="py-3 pr-3 font-mono text-ink">{r.correct} / {r.total}</td>
+                <td className="py-3 pr-3">
+                  <div className="flex items-center gap-3">
+                    <div aria-hidden="true" className="h-2.5 w-32 overflow-hidden rounded-full bg-sunken">
+                      <div className={cn('h-full rounded-full transition-all', barTone)} style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="font-mono font-extrabold text-ink">{t('weakness.percent', { value: pct })}</span>
+                  </div>
+                </td>
+                <td className="py-3 text-right">
+                  <Link
+                    to={`/practice?type=${encodeURIComponent(r.typeCode)}`}
+                    data-testid={`drill-weak-type-${r.typeCode}`}
+                    className="inline-flex items-center gap-1 rounded-xl border border-edge bg-paper px-3 py-1.5 text-xs font-extrabold text-primary no-underline transition-colors hover:border-primary hover:bg-sunken"
+                  >
+                    🎯 Luyện bấm giờ →
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -82,36 +142,45 @@ function Recommendations({ items }: { items: Recommendation[] }) {
   return (
     <section aria-labelledby="rec-h" className="flex flex-col gap-4">
       <div>
-        <h2 id="rec-h" className="font-sans text-xl font-bold tracking-tight text-ink">{t('weakness.recommendationsTitle')}</h2>
+        <h2 id="rec-h" className="font-sans text-xl font-black tracking-tight text-ink">{t('weakness.recommendationsTitle')}</h2>
         <p className="mt-1 text-sm text-muted">{t('weakness.recommendationsHint')}</p>
       </div>
       {items.length === 0 ? (
-        <p className="text-muted">{t('weakness.noRecommendations')}</p>
+        <p className="rounded-2xl bg-sunken/70 p-4 text-sm text-muted">{t('weakness.noRecommendations')}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {items.map((r) => (
             <li
               key={r.typeCode}
               data-testid="recommendation"
               data-type={r.typeCode}
-              className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5 shadow-card transition-all hover:border-primary"
+              className="card-bento flex flex-col gap-3 rounded-3xl p-5 hover:border-primary"
             >
-              <div className="flex items-center justify-between border-b border-line pb-2.5">
-                <span className="font-sans font-bold text-ink">{r.typeName}</span>
-                <span className="rounded-full bg-danger-bg px-2.5 py-0.5 font-sans text-xs font-bold text-danger border border-line">
-                  {t('weakness.percent', { value: percent(r.rate) })} chính xác
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                <span className="font-sans text-base font-extrabold text-ink">{r.typeName}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="danger">
+                    {t('weakness.percent', { value: percent(r.rate) })} chính xác
+                  </Badge>
+                  <Link
+                    to={`/practice?type=${encodeURIComponent(r.typeCode)}`}
+                    className="rounded-xl bg-primary px-3 py-1 text-xs font-extrabold text-on-primary no-underline hover:bg-primary-hover"
+                  >
+                    🎯 Luyện ngay dạng này
+                  </Link>
+                </div>
               </div>
               <ul className="flex flex-col gap-2">
                 {r.lessons.map((l) => (
-                  <li key={l.lessonId} className="flex items-center justify-between gap-3 text-sm">
+                  <li key={l.lessonId} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper px-3.5 py-2.5 text-sm">
                     <Link
                       to={`/learn/lessons/${l.lessonId}`}
-                      className="font-medium text-primary hover:underline"
+                      className="inline-flex items-center gap-2 font-bold text-primary no-underline hover:underline"
                     >
-                      📖 {t('weakness.openLesson', { title: l.title })}
+                      <span aria-hidden="true">📖</span>
+                      <span>{t('weakness.openLesson', { title: l.title })}</span>
                     </Link>
-                    <span className="text-xs text-muted">{t('weakness.fromCourse', { course: l.courseTitle })}</span>
+                    <span className="text-xs font-medium text-muted">{t('weakness.fromCourse', { course: l.courseTitle })}</span>
                   </li>
                 ))}
               </ul>

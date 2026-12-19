@@ -1,0 +1,11 @@
+{
+  "expectedErrorPath": "content.topic",
+  "content": {
+    "questions": [
+      "Which learning format do you prefer, and why?"
+    ],
+    "prepareSeconds": 15,
+    "speakSeconds": 45
+  },
+  "answerKey": {}
+}

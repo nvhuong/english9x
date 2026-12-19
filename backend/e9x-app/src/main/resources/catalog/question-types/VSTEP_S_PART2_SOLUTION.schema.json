@@ -1,0 +1,70 @@
+{
+  "code": "VSTEP_S_PART2_SOLUTION",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "VSTEP Speaking Part 2 Solution Discussion",
+    "type": "object",
+    "properties": {
+      "topic": {
+        "title": "Situation description",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "pattern": "\\S"
+      },
+      "bulletPoints": {
+        "title": "Three candidate options to compare",
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "title": "Entry",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "pattern": "\\S"
+        }
+      },
+      "prepareSeconds": {
+        "title": "Preparation time (s)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120
+      },
+      "speakSeconds": {
+        "title": "Speaking time (s)",
+        "type": "integer",
+        "minimum": 60,
+        "maximum": 240
+      }
+    },
+    "required": [
+      "topic",
+      "bulletPoints"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Speaking model answer & examiner notes",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

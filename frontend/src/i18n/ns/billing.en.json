@@ -1,5 +1,6 @@
 {
   "nav": {
+    "plansAndRules": "Plans & course rules",
     "orders": "Orders",
     "paymentAccount": "Receiving account",
     "licenses": "Seat licences",
@@ -195,12 +196,17 @@
     "noPlans": "No plan is on sale right now.",
     "planLegend": "Choose a plan",
     "planDetail": "{{months}} months · up to {{max}} courses · {{price}} đ",
+    "allCoursesPlanDetail": "{{months}} months · unlocks all courses across every exam · {{price}} đ",
+    "aiPlanDetail": "{{months}} months · bound to your account (applies to all courses) · {{price}} đ",
     "courseLegend": "Choose courses",
     "courseCount": "{{count}} of {{max}} courses chosen",
     "submit": "Place order and pay",
     "unverified": "Verify your email before buying a plan.",
     "signIn": "Sign in to buy a plan.",
     "invalid": "Invalid choice: check the plan's course limit.",
+    "simultaneousExceeded": "Your simultaneous active courses exceed the limit for this duration tier. Choose a longer-duration plan or an All-Courses plan.",
+    "noActiveCourseForAi": "You need at least one active course before subscribing to the AI package.",
+    "aiMonthsExceeded": "Selected AI months exceed the longest remaining duration among your active courses.",
     "failed": "The order could not be placed. Try again later."
   },
   "mine": {

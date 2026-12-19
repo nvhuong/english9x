@@ -51,6 +51,21 @@ public final class BillingProblems {
         return of(HttpStatus.CONFLICT, slug, title, detail, List.of());
     }
 
+    /** 422: the learner's simultaneous active courses across orders would exceed the configured duration-tier rule. */
+    public static ErrorResponseException simultaneousCoursesExceeded(String detail) {
+        return unprocessable("simultaneous-courses-limit-exceeded", "Simultaneous courses limit exceeded", "courseIds", "SimultaneousLimitExceeded", detail);
+    }
+
+    /** 422: the learner has no active course entitlement to bind an AI monthly subscription to. */
+    public static ErrorResponseException noActiveCourseForAi(String detail) {
+        return unprocessable("no-active-course-for-ai", "Active course required for AI subscription", "aiMonths", "NoActiveCourse", detail);
+    }
+
+    /** 422: requested AI subscription months exceed the longest remaining duration among the learner's active courses. */
+    public static ErrorResponseException aiMonthsExceedCourseRemaining(String detail) {
+        return unprocessable("ai-months-exceed-course-remaining", "AI months exceed remaining course duration", "aiMonths", "ExceedsRemainingCourseMonths", detail);
+    }
+
     /** 422: the request is well-formed but names something the licence or the organisation does not allow (a course outside the licence, a non-member). */
     public static ErrorResponseException unprocessable(String slug, String title, String field, String code, String detail) {
         return of(HttpStatus.UNPROCESSABLE_ENTITY, slug, title, detail, List.of(new FieldProblem(field, null, code, detail)));

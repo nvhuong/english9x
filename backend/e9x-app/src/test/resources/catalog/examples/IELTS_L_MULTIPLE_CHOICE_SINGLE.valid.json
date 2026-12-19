@@ -1,0 +1,14 @@
+{
+  "content": {
+    "stem": "Why did the museum postpone the robotics exhibition?",
+    "options": [
+      { "key": "A", "text": "The main gallery lighting is being upgraded." },
+      { "key": "B", "text": "An international shipment was delayed at customs." },
+      { "key": "C", "text": "Ticket sales were lower than projected." }
+    ]
+  },
+  "answerKey": {
+    "slots": [["B"]],
+    "transcript": "Curator: We actually had to push the robotics showcase back two weeks because the interactive prototypes were held up at customs."
+  }
+}

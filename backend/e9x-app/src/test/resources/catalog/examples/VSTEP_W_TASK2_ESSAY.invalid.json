@@ -1,0 +1,7 @@
+{
+  "expectedErrorPath": "content.prompt",
+  "content": {
+    "minWords": 250
+  },
+  "answerKey": {}
+}

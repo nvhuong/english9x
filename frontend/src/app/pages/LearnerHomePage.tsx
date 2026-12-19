@@ -1,264 +1,317 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Badge, Button } from '../../design';
+import { useAuthStore } from '../stores/auth';
+import { BandGoalPlanner } from './components/BandGoalPlanner';
+import { LiveMiniQuiz } from './components/LiveMiniQuiz';
 
 export function LearnerHomePage() {
   const { t } = useTranslation();
+  const authStatus = useAuthStore((s) => s.status);
+  const user = useAuthStore((s) => s.user);
 
   return (
-    <div className="flex flex-col gap-16 py-4">
-      {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden rounded-2xl border border-line bg-surface p-8 shadow-card sm:p-12 lg:p-16">
-        <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-sunken px-3.5 py-1 text-xs font-semibold text-primary">
-            <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />
-            <span>NỀN TẢNG LUYỆN THI THẾ HỆ MỚI • AI GRADER 24/7</span>
-          </div>
-
-          <h1 className="mt-6 font-sans text-4xl font-black tracking-tight text-ink sm:text-5xl lg:text-6xl">
-            {t('app.name')}
-          </h1>
-          <p className="mt-3 font-sans text-lg font-medium text-primary sm:text-xl">
-            {t('app.tagline')}
-          </p>
-
-          <p className="mt-6 text-base leading-relaxed text-muted sm:text-lg">
-            Hệ thống luyện thi chuyên sâu chuẩn khảo thí ETS & Cambridge. Trải nghiệm phòng thi mô phỏng 100% thời gian thực,
-            công nghệ AI chấm Writing & Speaking chi tiết theo tiêu chuẩn quốc tế và hệ thống radar định vị điểm yếu tự động.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link to="/courses">
-              <Button size="lg" className="px-6 py-3 text-base shadow-sm font-bold">
-                Khám phá khoá học & đề thi →
-              </Button>
-            </Link>
-            <Link to="/login">
-              <Button variant="secondary" size="lg" className="px-6 py-3 text-base font-semibold">
-                Đăng nhập tài khoản
-              </Button>
-            </Link>
+    <div className="flex flex-col gap-10 pb-10 sm:gap-14">
+      {authStatus === 'authenticated' && user && (
+        <div
+          data-testid="home-continue-strip"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-surface px-4 py-3 shadow-xs"
+        >
+          <span className="text-xs font-bold text-ink sm:text-sm">
+            👋 Chào <strong>{user.displayName || user.email}</strong>! Quay lại bài đang học hoặc thi thử chỉ với 1 chạm.
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant="primary">
+              <Link to="/learn">🚀 Tiếp tục học ngay →</Link>
+            </Button>
+            <Button asChild size="sm" variant="secondary">
+              <Link to="/mock-exams">🖥️ Phòng thi ảo</Link>
+            </Button>
           </div>
         </div>
-
-        {/* 3 Key feature highlights inside hero */}
-        <div className="mt-12 grid gap-4 border-t border-line pt-8 sm:grid-cols-3">
-          <div className="flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-sunken/50">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-info-bg text-info font-bold text-lg">
-              🎯
+      )}
+      {/* 1. CLEAN MINIMALIST HERO WITH LIVE INTERACTIVE QUIZ */}
+      <section className="bg-genz-hero-card relative overflow-hidden rounded-2xl border border-line p-5 shadow-card sm:rounded-3xl sm:p-10 lg:p-12">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+          {/* Left pitch */}
+          <div className="flex flex-col gap-4 lg:col-span-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-sunken px-3 py-1 text-xs font-bold text-ink">
+                <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
+                NỀN TẢNG LUYỆN THI 6 KỲ THI • AI GRADER 24/7
+              </span>
             </div>
+
             <div>
-              <h3 className="font-bold text-ink">Chuẩn đề thi thật</h3>
-              <p className="mt-1 text-xs text-muted leading-relaxed">Cấu trúc 7 Parts TOEIC & 4 kỹ năng IELTS cập nhật theo format mới nhất.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-sunken/50">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-tip-bg text-tip font-bold text-lg">
-              ⚡
-            </div>
-            <div>
-              <h3 className="font-bold text-ink">AI Grader tức thì</h3>
-              <p className="mt-1 text-xs text-muted leading-relaxed">Chấm điểm tự luận Writing & Speaking phân tích theo từng tiêu chí chấm.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-sunken/50">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success font-bold text-lg">
-              📊
-            </div>
-            <div>
-              <h3 className="font-bold text-ink">Radar điểm yếu</h3>
-              <p className="mt-1 text-xs text-muted leading-relaxed">Tự động phát hiện dạng câu hỏi sai nhiều và gợi ý bài giảng khắc phục.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. STATS & PROOF SECTION */}
-      <section className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-sunken p-6 sm:grid-cols-4 sm:p-8">
-        <div className="flex flex-col items-center text-center">
-          <span className="font-sans text-3xl font-black text-primary sm:text-4xl">100.000+</span>
-          <span className="mt-1 text-xs font-semibold text-muted sm:text-sm">Lượt thi thử & luyện tập</span>
-        </div>
-        <div className="flex flex-col items-center text-center">
-          <span className="font-sans text-3xl font-black text-primary sm:text-4xl">98.5%</span>
-          <span className="mt-1 text-xs font-semibold text-muted sm:text-sm">Học viên bứt phá mục tiêu</span>
-        </div>
-        <div className="flex flex-col items-center text-center">
-          <span className="font-sans text-3xl font-black text-primary sm:text-4xl">5.000+</span>
-          <span className="mt-1 text-xs font-semibold text-muted sm:text-sm">Câu hỏi có lời giải chi tiết</span>
-        </div>
-        <div className="flex flex-col items-center text-center">
-          <span className="font-sans text-3xl font-black text-primary sm:text-4xl">24/7</span>
-          <span className="mt-1 text-xs font-semibold text-muted sm:text-sm">AI Grader sẵn sàng chấm bài</span>
-        </div>
-      </section>
-
-      {/* 3. CORE EXAM TRACKS (TOEIC & IELTS) */}
-      <section className="flex flex-col gap-6">
-        <div>
-          <h2 className="font-sans text-2xl font-black text-ink sm:text-3xl tracking-tight">Lộ Trình Luyện Thi Trọng Điểm</h2>
-          <p className="mt-1 text-muted text-sm sm:text-base">Chọn chương trình học phù hợp với mục tiêu chứng chỉ quốc tế của bạn.</p>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* TOEIC TRACK */}
-          <div className="group flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-card transition-all hover:border-primary hover:shadow-hover">
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <Badge className="bg-info-bg text-info font-bold px-3 py-1">TOEIC Listening & Reading</Badge>
-                <span className="text-xs font-semibold text-muted">Mục tiêu 450 - 900+</span>
-              </div>
-              <h3 className="font-sans text-xl font-bold text-ink group-hover:text-primary transition-colors">Chinh Phục 7 Parts TOEIC Thực Chiến</h3>
-              <p className="text-sm text-muted leading-relaxed">
-                Chiến thuật phân tích bẫy Listening Part 1-4, quy tắc xử lý ngữ pháp Part 5 trong 5 giây, và phương pháp
-                Skimming & Scanning đoạn kép, đoạn ba Part 7.
+              <h1 className="font-sans text-3xl font-black tracking-tight text-ink sm:text-5xl">
+                {t('app.name')}
+              </h1>
+              <p className="mt-1.5 font-sans text-lg font-bold tracking-tight text-primary sm:text-2xl">
+                {t('app.tagline')}
               </p>
-              <ul className="flex flex-col gap-2.5 text-xs text-ink pt-2">
-                <li className="flex items-center gap-2">
-                  <span className="text-success font-bold text-sm">✔</span> Ngân hàng đề ETS format mới có Audio & Transcript
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-success font-bold text-sm">✔</span> Bảng quy đổi điểm chuẩn quốc tế và tự động chấm
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-success font-bold text-sm">✔</span> Luyện tập từng phần (Mini-Test) và Full Test 200 câu
-                </li>
-              </ul>
             </div>
-            <div className="mt-6 border-t border-line pt-4">
-              <Link to="/courses" className="flex items-center justify-between font-bold text-primary hover:underline">
-                <span>Xem các khoá học TOEIC</span>
-                <span>→</span>
-              </Link>
-            </div>
-          </div>
 
-          {/* IELTS TRACK */}
-          <div className="group flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-card transition-all hover:border-primary hover:shadow-hover">
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <Badge className="bg-tip-bg text-tip font-bold px-3 py-1">IELTS Academic & General</Badge>
-                <span className="text-xs font-semibold text-muted">Mục tiêu 6.5 - 8.0+</span>
-              </div>
-              <h3 className="font-sans text-xl font-bold text-ink group-hover:text-primary transition-colors">Bứt Phá 4 Kỹ Năng IELTS Toàn Diện</h3>
-              <p className="text-sm text-muted leading-relaxed">
-                Rèn luyện tư duy phản xạ Speaking, kỹ năng lập luận Writing Task 1 & Task 2 mạch lạc theo chuẩn PEEL,
-                và giải đề Reading & Listening chuyên sâu.
-              </p>
-              <ul className="flex flex-col gap-2.5 text-xs text-ink pt-2">
-                <li className="flex items-center gap-2">
-                  <span className="text-success font-bold text-sm">✔</span> AI Grader chấm Writing Task 1 & 2 chi tiết từng tiêu chí
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-success font-bold text-sm">✔</span> Thu âm Speaking tương tác trực tiếp trên trình duyệt
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-success font-bold text-sm">✔</span> Đầy đủ dạng bài matching headings, diagram, essay...
-                </li>
-              </ul>
-            </div>
-            <div className="mt-6 border-t border-line pt-4">
-              <Link to="/courses" className="flex items-center justify-between font-bold text-primary hover:underline">
-                <span>Xem các khoá học IELTS</span>
-                <span>→</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. REAL EXAM ROOM EXPERIENCE HIGHLIGHT */}
-      <section className="rounded-2xl border border-line bg-surface p-8 shadow-card sm:p-10">
-        <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
-          <div>
-            <Badge className="bg-success-bg text-success font-bold">PHÒNG THI CHUẨN QUỐC TẾ</Badge>
-            <h2 className="mt-3 font-sans text-2xl font-black text-ink sm:text-3xl tracking-tight">
-              Mô Phỏng 100% Áp Lực Phòng Thi Thật
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base">
-              Không chỉ là làm bài trắc nghiệm thông thường, phòng thi của English9x được xây dựng với đầy đủ quy chế
-              và công cụ hỗ trợ như kỳ thi thật tại các trung tâm khảo thí quốc tế:
+            <p className="max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+              Một nền tảng — trọn bộ <strong>6 hệ thống kỳ thi chuẩn quốc tế &amp; quốc gia</strong> (<strong>TOEIC L&amp;R</strong>, <strong>TOEIC S&amp;W</strong>, <strong>IELTS</strong>, <strong>TOEFL iBT</strong>, <strong>VSTEP B1–C1</strong>, <strong>Aptis ESOL</strong>) với <strong>90 dạng bài khảo thí</strong>, AI chấm Writing &amp; Speaking 24/7 và Radar bắt bệnh điểm yếu tự động.
             </p>
-            <div className="mt-6 flex flex-col gap-3.5 text-sm text-ink">
-              <div className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-info-bg text-info font-bold text-xs">1</span>
-                <div>
-                  <strong>Đồng hồ đếm ngược từng phần (Section Timer):</strong> Báo hiệu chuyển phần thi tự động, rèn luyện kỹ năng phân bổ thời gian.
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-info-bg text-info font-bold text-xs">2</span>
-                <div>
-                  <strong>Phát Audio 1 lần duy nhất:</strong> Rèn luyện sự tập trung tối đa, mô phỏng đúng quy chế thi Listening quốc tế.
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-info-bg text-info font-bold text-xs">3</span>
-                <div>
-                  <strong>Cơ chế Tự động lưu đáp án (Autosave):</strong> Không lo mất bài khi gặp sự cố mạng, dữ liệu luôn được đồng bộ tức thì.
-                </div>
-              </div>
+
+            <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <Button asChild size="lg" className="w-full sm:w-auto">
+                <Link to="/mock-exams">🖥️ Vào Phòng thi ảo 6 kỳ thi →</Link>
+              </Button>
+              <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
+                <Link to="/practice">Luyện 90 dạng bài (6 kỳ thi) →</Link>
+              </Button>
+              <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
+                <Link to="/courses">Khám phá khoá học</Link>
+              </Button>
+            </div>
+
+            {/* Social proof mini chips */}
+            <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-line/80 pt-5 text-xs font-bold text-muted">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-surface/90 px-3 py-1.5 border border-line text-ink">
+                <span aria-hidden="true">🔥</span> 100.000+ lượt thi thử
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-surface/90 px-3 py-1.5 border border-line text-ink">
+                <span aria-hidden="true">🎯</span> 98.5% đạt target band
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-surface/90 px-3 py-1.5 border border-line text-ink">
+                <span aria-hidden="true">✨</span> 5.000+ câu có lời giải
+              </span>
             </div>
           </div>
 
-          {/* Exam room preview mock card */}
-          <div className="rounded-xl border border-line bg-paper p-6 shadow-card">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-danger animate-pulse" />
-                <span className="font-mono text-sm font-bold text-ink">01:45:20</span>
-              </div>
-              <Badge>TOEIC FULL TEST 2026</Badge>
-            </div>
-            <div className="mt-4 flex flex-col gap-3">
-              <p className="font-sans text-sm font-bold text-ink">
-                Question 101. Customer satisfaction is our highest _______ this year.
-              </p>
-              <div className="flex flex-col gap-2 text-xs">
-                <div className="rounded border border-primary bg-surface p-2 font-medium text-primary">
-                  ● A. priority (Đã chọn)
-                </div>
-                <div className="rounded border border-line bg-surface p-2 text-muted">
-                  ○ B. prioritize
-                </div>
-                <div className="rounded border border-line bg-surface p-2 text-muted">
-                  ○ C. prioritized
-                </div>
-                <div className="rounded border border-line bg-surface p-2 text-muted">
-                  ○ D. prioritizing
-                </div>
-              </div>
-              <div className="mt-2 flex items-center justify-between text-xs text-muted">
-                <span className="text-success font-medium">✔ Đã lưu bài tự động</span>
-                <span className="font-mono">Part 5 • Câu 101/200</span>
-              </div>
-            </div>
+          {/* Right interactive blitz */}
+          <div className="lg:col-span-5">
+            <LiveMiniQuiz />
           </div>
         </div>
       </section>
 
-      {/* 5. CALL TO ACTION BANNER */}
-      <section className="rounded-2xl border border-primary bg-primary p-8 text-center text-on-primary shadow-lg sm:p-12">
-        <h2 className="font-sans text-3xl font-black sm:text-4xl tracking-tight">
-          Sẵn Sàng Bứt Phá Điểm Số Của Bạn?
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm opacity-90 sm:text-base">
-          Tham gia cùng hàng nghìn học viên đang ôn luyện mỗi ngày trên English9x. Trải nghiệm kho đề thi phong phú
-          và nhận kết quả đánh giá năng lực chi tiết ngay hôm nay.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-4">
-          <Link to="/courses">
-            <Button variant="accent" size="lg" className="px-8 font-bold shadow-md">
-              Bắt đầu luyện tập ngay
-            </Button>
+      {/* 2. BRIGHT BENTO FEATURES SHOWCASE */}
+      <section aria-labelledby="bento-h" className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Badge tone="sky">
+              <span aria-hidden="true">⚡</span> TRẢI NGHIỆM HỌC TẬP THẾ HỆ MỚI
+            </Badge>
+            <h2 id="bento-h" className="mt-2.5 font-sans text-2xl font-black tracking-tight text-ink sm:text-3xl">
+              Mọi Thứ Gen Z Cần Để Lên Band Thần Tốc
+            </h2>
+          </div>
+          <Link to="/courses" className="text-sm font-bold text-primary no-underline hover:underline">
+            Xem toàn bộ chương trình →
           </Link>
-          <Link to="/register">
-            <Button variant="secondary" size="lg" className="px-8 font-bold shadow-sm">
-              Đăng ký tài khoản miễn phí
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-6">
+          {/* Card 1: Large */}
+          <article className="card-bento flex flex-col justify-between gap-4 rounded-2xl p-5 sm:rounded-3xl sm:p-6 md:col-span-3">
+            <div className="flex items-center justify-between">
+              <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-2xl bg-sunken text-xl">
+                🤖
+              </span>
+              <Badge tone="neutral">AI 24/7</Badge>
+            </div>
+            <div>
+              <h3 className="font-sans text-lg font-extrabold text-ink sm:text-xl">AI Grader Writing &amp; Speaking 24/7</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                Chấm bài chi tiết theo 4 tiêu chí chuẩn khảo thí (TR, CC, LR, GRA / Pronunciation), trả transcript tự động và gợi ý nâng cấp câu ăn điểm chỉ trong vài giây.
+              </p>
+            </div>
+          </article>
+
+          {/* Card 2: Large */}
+          <article className="card-bento flex flex-col justify-between gap-4 rounded-2xl p-5 sm:rounded-3xl sm:p-6 md:col-span-3">
+            <div className="flex items-center justify-between">
+              <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-2xl bg-sunken text-xl">
+                ⏱️
+              </span>
+              <Badge tone="neutral">Chuẩn Phòng Thi Thật</Badge>
+            </div>
+            <div>
+              <h3 className="font-sans text-lg font-extrabold text-ink sm:text-xl">Phòng Thi Mô Phỏng 100% Real-Time</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                Đồng hồ đếm ngược đồng bộ server từng phần, audio phát đúng 1 lần chuẩn khảo thí, highlighter bôi vàng bài đọc, phím tắt siêu nhanh và autosave chống mất bài.
+              </p>
+            </div>
+          </article>
+
+          {/* Card 3 */}
+          <article className="card-bento flex flex-col gap-3 rounded-2xl p-5 sm:rounded-3xl sm:p-6 md:col-span-2">
+            <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-2xl bg-sunken text-lg">
+              📡
+            </span>
+            <h3 className="font-sans text-base font-extrabold text-ink sm:text-lg">Radar Điểm Yếu Tự Động</h3>
+            <p className="text-xs leading-relaxed text-muted">
+              Thống kê tỉ lệ đúng theo từng dạng bài, xếp hạng lỗ hổng nặng nhất và gắn link thẳng tới bài giảng chiến thuật khắc phục.
+            </p>
+          </article>
+
+          {/* Card 4 */}
+          <article className="card-bento flex flex-col gap-3 rounded-2xl p-5 sm:rounded-3xl sm:p-6 md:col-span-2">
+            <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-2xl bg-sunken text-lg">
+              🔥
+            </span>
+            <h3 className="font-sans text-base font-extrabold text-ink sm:text-lg">Streak &amp; Bản Đồ Chương</h3>
+            <p className="text-xs leading-relaxed text-muted">
+              Giữ chuỗi ngày học đều đặn, theo dõi phút học từng tuần và mở khoá từng chương học kèm bài test kiểm chứng năng lực.
+            </p>
+          </article>
+
+          {/* Card 5 */}
+          <article className="card-bento flex flex-col gap-3 rounded-2xl p-5 sm:rounded-3xl sm:p-6 md:col-span-2">
+            <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-2xl bg-sunken text-lg">
+              🏫
+            </span>
+            <h3 className="font-sans text-lg font-extrabold text-ink">Sẵn Sàng Cho Lớp &amp; Trường</h3>
+            <p className="text-xs leading-relaxed text-muted">
+              Giao bài tập về nhà, điểm danh, giáo viên chấm bài song song với AI và theo dõi báo cáo tiến độ toàn lớp học.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      {/* 3. ALL 6 OFFICIAL EXAM TRACKS (TOEIC L&R, TOEIC S&W, IELTS, TOEFL iBT, VSTEP, APTIS ESOL) */}
+      <section aria-labelledby="tracks-h" className="flex flex-col gap-6">
+        <div>
+          <Badge tone="mint">
+            <span aria-hidden="true">🎯</span> 6 HỆ THỐNG CHỨNG CHỈ TOÀN DIỆN • 90 DẠNG BÀI KHẢO THÍ
+          </Badge>
+          <h2 id="tracks-h" className="mt-2.5 font-sans text-2xl font-black tracking-tight text-ink sm:text-3xl">
+            Chọn Kỳ Thi Bạn Muốn Chinh Phục
+          </h2>
+          <p className="mt-1 text-sm text-muted sm:text-base">
+            Đầy đủ cấu trúc đề thi &amp; dạng bài đặc thù cho từng chứng chỉ: TOEIC 2 &amp; 4 kỹ năng, IELTS, TOEFL iBT, VSTEP B1–C1 và Aptis ESOL.
+          </p>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              code: 'TOEIC',
+              badge: '🎯 TOEIC Listening & Reading',
+              tone: 'sky' as const,
+              target: '450 – 990 • 13 dạng',
+              bg: 'bg-track-toeic',
+              title: 'TOEIC L&R Chuẩn ETS Mới',
+              desc: 'Đủ 7 Parts: Tranh & Hỏi-Đáp P1–2, Hội thoại/Bài nói kèm Biểu đồ P3–4, Ngữ pháp P5, Chèn câu P6–7 & Chuỗi tin nhắn Chat.',
+              bullets: ['Audio + Transcript + Biểu đồ Graphic P3/P4', 'Chèn câu P6/P7 & đọc kết nối đa đoạn', 'Quy đổi thang điểm 10–990 chuẩn ETS'],
+            },
+            {
+              code: 'TOEIC_SW',
+              badge: '🎙️ TOEIC Speaking & Writing',
+              tone: 'peach' as const,
+              target: '240 – 400 • 8 dạng',
+              bg: 'bg-track-toeic',
+              title: 'TOEIC Speaking & Writing 4 Kỹ Năng',
+              desc: 'Hoàn thiện trọn bộ TOEIC 4 kỹ năng doanh nghiệp: 5 dạng Speaking (Q1–11) và 3 dạng Writing (Q1–8).',
+              bullets: ['Read Aloud, Miêu tả tranh & Trả lời lịch trình', 'Viết câu từ tranh kèm 2 từ khoá bắt buộc', 'Phản hồi Email công sở & Opinion Essay 300+ từ'],
+            },
+            {
+              code: 'IELTS',
+              badge: '🎓 IELTS Academic & General',
+              tone: 'violet' as const,
+              target: 'Band 6.0 – 8.5+ • 27 dạng',
+              bg: 'bg-track-ielts',
+              title: 'IELTS 4 Kỹ Năng Chuẩn Cambridge',
+              desc: 'Bao phủ trọn vẹn 27 dạng bài học thuật & tổng quát: Listening, Reading, Writing Task 1/2 và Speaking Part 1–3.',
+              bullets: ['T/F/NG, Y/N/NG, Matching Headings & Word Box', 'Dán nhãn Bản đồ/Sơ đồ & Flow-Chart Ordering', 'Writing Biểu đồ/Thư/Essay & Cue Card chấm AI'],
+            },
+            {
+              code: 'TOEFL',
+              badge: '🌎 TOEFL iBT Format Mới',
+              tone: 'mint' as const,
+              target: '80 – 115/120 • 18 dạng',
+              bg: 'bg-track-ielts',
+              title: 'TOEFL iBT Học Thuật Quốc Tế',
+              desc: 'Cập nhật format ETS TOEFL iBT mới nhất cho du học Mỹ & quốc tế với 18 dạng bài chuyên sâu 4 kỹ năng.',
+              bullets: ['Reading Prose Summary (chọn 3/6) & Insert Text', 'Listening Lecture Stance, Categorizing & Ordering', 'Integrated Speaking/Writing & Academic Discussion'],
+            },
+            {
+              code: 'VSTEP',
+              badge: '🇻🇳 VSTEP B1 – B2 – C1',
+              tone: 'lime' as const,
+              target: '4.0 – 10.0 • 12 dạng',
+              bg: 'bg-track-toeic',
+              title: 'VSTEP Khung 6 Bậc Việt Nam',
+              desc: 'Sát 100% định dạng Bộ GD&ĐT cho chuẩn đầu ra Đại học, Cao học, Công chức với công thức làm tròn 0.5 chính thức.',
+              bullets: ['Listening 3 Parts (35 câu) & Reading 4 Passages', 'Speaking Part 2 Giải pháp (3 lựa chọn) & Sơ đồ tư duy', 'Writing Thư/Email (1/3 điểm) + Luận (2/3 điểm)'],
+            },
+            {
+              code: 'APTIS',
+              badge: '🏛️ Aptis ESOL British Council',
+              tone: 'accent' as const,
+              target: 'B1 – C (200đ) • 12 dạng',
+              bg: 'bg-track-ielts',
+              title: 'Aptis ESOL General & Advanced',
+              desc: 'Làm chủ các dạng bài đặc trưng Hội Đồng Anh từ Core Grammar & Vocab tới đa văn phong Email và hội thoại CLB.',
+              bullets: ['Ghép từ đồng nghĩa & Text Cohesion sắp xếp câu', 'Listening ghép quan điểm nhiều người nói', 'Writing Dual-Register Email (Thân mật + Trang trọng)'],
+            },
+          ].map((tr) => (
+            <article key={tr.code} className="card-bento group flex flex-col justify-between overflow-hidden rounded-3xl hover:border-primary">
+              <div>
+                <div className={`${tr.bg} flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4`}>
+                  <Badge tone={tr.tone}>{tr.badge}</Badge>
+                  <span className="rounded-full bg-surface/90 px-2.5 py-0.5 text-[11px] font-extrabold text-ink">
+                    {tr.target}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-3 p-5 sm:p-6">
+                  <h3 className="font-sans text-lg font-black text-ink transition-colors group-hover:text-primary sm:text-xl">
+                    {tr.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-muted sm:text-sm">{tr.desc}</p>
+                  <ul className="flex flex-col gap-2 pt-1 text-xs font-medium text-ink">
+                    {tr.bullets.map((b) => (
+                      <li key={b} className="flex items-start gap-2">
+                        <span aria-hidden="true" className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-mint-bg text-[10px] font-black text-mint">✓</span>
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper/60 px-5 py-3.5 text-xs font-extrabold">
+                <Link to={`/mock-exams?exam=${tr.code}`} className="text-primary no-underline hover:underline">
+                  🖥️ Phòng thi ảo →
+                </Link>
+                <Link to={`/practice?exam=${tr.code}`} className="text-accent no-underline hover:underline">
+                  Luyện 90 dạng →
+                </Link>
+                <Link to={`/courses?exam=${tr.code}`} className="text-muted no-underline hover:text-ink hover:underline">
+                  Khoá học →
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. INTERACTIVE BAND GOAL PLANNER */}
+      <BandGoalPlanner />
+
+      {/* 5. VIBRANT GEN Z GRADIENT CTA BANNER */}
+      <section className="bg-genz-banner relative overflow-hidden rounded-3xl p-8 text-center text-on-primary shadow-hover sm:p-12 lg:p-14">
+        <div className="mx-auto flex max-w-2xl flex-col items-center gap-4">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/20 px-4 py-1 text-xs font-extrabold tracking-wide text-on-primary backdrop-blur-xs">
+            <span aria-hidden="true">🚀</span> BẮT ĐẦU HÀNH TRÌNH LÊN BAND NGAY HÔM NAY
+          </span>
+          <h2 className="font-sans text-3xl font-black tracking-tight sm:text-4xl">
+            Sẵn Sàng Bứt Phá Điểm Số Của Bạn?
+          </h2>
+          <p className="max-w-xl text-sm leading-relaxed opacity-95 sm:text-base">
+            Tham gia cùng hàng nghìn bạn trẻ Gen Z đang cày đề mỗi ngày trên English9x. Mở khoá kho đề chuẩn quốc tế,
+            AI chấm bài không giới hạn và lộ trình cá nhân hoá ngay hôm nay!
+          </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-3.5">
+            <Button asChild variant="secondary" size="lg" className="border-surface bg-surface text-primary hover:bg-sunken">
+              <Link to="/courses">Khám phá khoá học ngay →</Link>
             </Button>
-          </Link>
+            <Button asChild variant="accent" size="lg" className="border border-on-accent/25 shadow-md">
+              <Link to="/register">Đăng ký miễn phí</Link>
+            </Button>
+          </div>
         </div>
       </section>
     </div>

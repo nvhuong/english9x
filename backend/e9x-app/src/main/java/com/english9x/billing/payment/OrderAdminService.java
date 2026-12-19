@@ -4,8 +4,8 @@ import com.english9x.audit.api.AuditLog;
 import com.english9x.billing.api.events.OrderConfirmed;
 import com.english9x.billing.api.events.OrderRejected;
 import com.english9x.billing.internal.BillingProblems;
-import com.english9x.billing.license.LicenseActivation;
 import com.english9x.billing.internal.BillingProperties;
+import com.english9x.billing.license.LicenseActivation;
 import com.english9x.billing.payment.OrderAdminDtos.AdminOrderView;
 import com.english9x.billing.payment.OrderAdminRepository.AdminOrder;
 import com.english9x.domain.billing.Codes;
@@ -36,13 +36,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The administrator decides a payment (spec section 11). Confirm and reject each run in ONE transaction: the order, the entitlements, the audit
- * record and the event stand or fall together. The price and the length come from the order (locked when it was placed), never from the plan.
- * Everything is checked against the database as the acting person: only a real SYS_ADMIN gets past {@link Authz} and the UPDATE policy of orders.
+ * record and the event stand or fall together.
  */
 @Service
 class OrderAdminService {
 
-    /** Months are counted on the Vietnamese calendar (no daylight saving, so a plan bought on the 31st ends on the last day of a shorter month). */
     private static final ZoneId PLAN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     static final int MAX_REASON = 500;
     private static final int LIST_LIMIT = 500;
@@ -58,8 +56,8 @@ class OrderAdminService {
     private final ApplicationEventPublisher events;
     private final LicenseActivation licenses;
 
-    OrderAdminService(OrderAdminRepository repo, Authz authz, AuditLog audit, UserDirectory users, BillingProperties props, Clock clock, ApplicationEventPublisher events,
-            LicenseActivation licenses) {
+    OrderAdminService(OrderAdminRepository repo, Authz authz, AuditLog audit, UserDirectory users, BillingProperties props, Clock clock,
+            ApplicationEventPublisher events, LicenseActivation licenses) {
         this.repo = repo;
         this.authz = authz;
         this.audit = audit;
@@ -70,7 +68,6 @@ class OrderAdminService {
         this.licenses = licenses;
     }
 
-    /** Orders newest first, optionally of one status; {@code q} matches (case-insensitively) the code, the payer's email or name. At most 100. */
     @Transactional(readOnly = true)
     List<AdminOrderView> list(String status, String q) {
         authz.require(Role.SYS_ADMIN, Optional.empty());
@@ -97,7 +94,8 @@ class OrderAdminService {
 
     private static boolean matches(String needle, AdminOrder o, Optional<UserView> who) {
         return o.code().toLowerCase(Locale.ROOT).contains(needle)
-                || who.map(w -> w.email().toLowerCase(Locale.ROOT).contains(needle) || (w.displayName() != null && w.displayName().toLowerCase(Locale.ROOT).contains(needle))).orElse(false);
+                || who.map(w -> w.email().toLowerCase(Locale.ROOT).contains(needle)
+                        || (w.displayName() != null && w.displayName().toLowerCase(Locale.ROOT).contains(needle))).orElse(false);
     }
 
     @Transactional
@@ -109,10 +107,8 @@ class OrderAdminService {
             throw BillingProblems.validation("bankRef", "Size", "bankRef must be at most 100 characters");
         }
         Instant now = clock.instant();
-        Map<UUID, String> items = repo.items(o.id());
-        // the domain object decides the dates; the amount, the length and the courses are the ones locked on the order
+        Map<UUID, String> items = new LinkedHashMap<>(repo.items(o.id()));
         if (o.licenseId() != null) {
-            // the order of an organisation licence: the payment activates the licence (its months from now, the price and length locked on it), no personal entitlement
             if (!repo.confirm(o.code(), now, ref)) {
                 throw BillingProblems.orderNotPending();
             }
@@ -126,6 +122,27 @@ class OrderAdminService {
             events.publishEvent(new OrderConfirmed(o.id(), o.userId(), List.of(), now));
             return view(repo.find(o.code()).orElseThrow(), List.copyOf(items.values()), users.findById(o.userId()));
         }
+        if ("AI".equals(o.planKind())) {
+            Order domain = new Order(o.code(), o.userId().toString(), o.amountVnd(), List.of(), o.createdAt());
+            domain.confirm(now, ref);
+            if (!repo.confirm(o.code(), now, ref)) {
+                throw BillingProblems.orderNotPending();
+            }
+            Instant base = repo.latestActiveAiUntil(o.userId(), now).orElse(now);
+            Instant until = Entitlements.validUntil(base, o.planMonths(), PLAN_ZONE);
+            repo.insertAiEntitlement(o.userId(), now, until, o.id());
+            Map<String, Object> detail = baseDetail(o, List.of());
+            detail.put("planKind", "AI");
+            if (ref != null) {
+                detail.put("bankRef", ref);
+            }
+            audit.record("order.confirm", "order", o.id(), detail);
+            events.publishEvent(new OrderConfirmed(o.id(), o.userId(), List.of(), now));
+            return view(repo.find(o.code()).orElseThrow(), List.of(), users.findById(o.userId()));
+        }
+        if (o.allCourses()) {
+            repo.allPublishedEnglish9xCourses().forEach(items::putIfAbsent);
+        }
         Order domain = new Order(o.code(), o.userId().toString(), o.amountVnd(), items.keySet().stream().map(UUID::toString).toList(), o.createdAt());
         domain.confirm(now, ref);
         List<Entitlement> granted = Entitlements.forConfirmedOrder(domain, new Plan(o.planId().toString(), o.amountVnd(), o.planMonths(), Math.max(1, items.size())), PLAN_ZONE);
@@ -136,6 +153,8 @@ class OrderAdminService {
             repo.insertEntitlement(o.userId(), UUID.fromString(e.courseId()), e.validFrom(), e.validUntil(), o.id());
         }
         Map<String, Object> detail = baseDetail(o, items.values());
+        detail.put("planKind", "COURSE");
+        detail.put("allCourses", o.allCourses());
         if (ref != null) {
             detail.put("bankRef", ref);
         }
@@ -180,19 +199,27 @@ class OrderAdminService {
         return o;
     }
 
-    /** What an audit record of a decision may hold: codes, the amount and the length; no account number, no free text. */
     private static Map<String, Object> baseDetail(AdminOrder o, java.util.Collection<String> courseCodes) {
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("orderCode", o.code());
         d.put("amountVnd", o.amountVnd());
         d.put("planMonths", o.planMonths());
+        d.put("allCourses", o.allCourses());
         d.put("courseCodes", List.copyOf(courseCodes));
         return d;
     }
 
     private AdminOrderView view(AdminOrder o, List<String> courseCodes, Optional<UserView> who) {
-        String note = TransferNote.build(o.code(), courseCodes, props.transferNoteMaxLength());
-        return new AdminOrderView(o.code(), o.status(), o.amountVnd(), o.planMonths(), o.createdAt(), o.confirmedAt(), o.bankRef(), o.rejectReason(), note, o.userId(),
-                who.map(UserView::email).orElse(null), who.map(UserView::displayName).orElse(null), courseCodes);
+        List<String> tags;
+        if ("AI".equals(o.planKind())) {
+            tags = List.of("AIPRO");
+        } else if (o.allCourses()) {
+            tags = List.of("ALL");
+        } else {
+            tags = courseCodes;
+        }
+        String note = TransferNote.build(o.code(), tags, props.transferNoteMaxLength());
+        return new AdminOrderView(o.code(), o.status(), o.amountVnd(), o.planKind(), o.allCourses(), o.planMonths(), o.createdAt(), o.confirmedAt(), o.bankRef(),
+                o.rejectReason(), note, o.userId(), who.map(UserView::email).orElse(null), who.map(UserView::displayName).orElse(null), courseCodes);
     }
 }

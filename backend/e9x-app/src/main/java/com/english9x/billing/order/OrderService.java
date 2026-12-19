@@ -8,18 +8,24 @@ import com.english9x.billing.order.OrderDtos.CreateOrderRequest;
 import com.english9x.billing.order.OrderDtos.OrderCourse;
 import com.english9x.billing.order.OrderDtos.OrderCreated;
 import com.english9x.billing.order.OrderDtos.OrderView;
+import com.english9x.billing.order.OrderRepository.ActiveServedCourse;
 import com.english9x.billing.order.OrderRepository.OrderRow;
 import com.english9x.billing.order.OrderRepository.PlanRow;
 import com.english9x.billing.payment.PaymentInstructions;
-import com.english9x.billing.payment.QrImages;
 import com.english9x.billing.payment.PaymentInstructions.PayTo;
+import com.english9x.billing.payment.QrImages;
+import com.english9x.domain.billing.AiSubscriptionPolicy;
 import com.english9x.domain.billing.Codes;
 import com.english9x.domain.billing.Plan;
+import com.english9x.domain.billing.PlanCourseRules;
+import com.english9x.domain.billing.PlanKind;
 import com.english9x.domain.billing.PlanSelection;
 import com.english9x.domain.billing.TransferNote;
 import com.english9x.identity.api.UserDirectory;
 import com.english9x.org.api.CurrentContextHolder;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,14 +37,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Placing and reading orders (spec section 11). An order is PENDING_PAYMENT and carries the price and the length of the plan AS THEY WERE when it
- * was placed. Confirming it (P5.2) is not here.
+ * Placing and reading orders (spec section 11):
+ *  - COURSE orders enforce the live duration-to-simultaneous-courses rule configured by SYS_ADMIN.
+ *  - AI orders let the learner subscribe for {@code 1 .. maxRemainingCourseMonths} months at {@code monthlyPriceVnd} (default 100k/month),
+ *    snapshotting all currently active courses of the user into {@code order_items} so every receipt shows which courses AI serves.
  */
 @Service
 class OrderService {
 
-    /** Tries before giving up on finding a free code: with 32^6 codes a second try is already rare, twenty means the table is nearly full. */
     private static final int CODE_ATTEMPTS = 20;
+    private static final ZoneId PLAN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final OrderRepository repo;
     private final UserDirectory users;
@@ -65,24 +73,94 @@ class OrderService {
         return CurrentContextHolder.current().orElseThrow(() -> new AccessDeniedException("no user")).userId();
     }
 
-    /**
-     * @throws com.english9x.identity.api.EmailNotVerifiedException (403) when the person has not verified their email: the first check, so nothing
-     *         else about the request is revealed to them
-     */
     @Transactional
     OrderCreated create(CreateOrderRequest req) {
         UUID user = actingUser();
         users.requireVerified(user);
-        PlanRow plan = repo.findPlan(req.planId()).filter(PlanRow::active).orElseThrow(BillingProblems::planNotAvailable);
-        try {
-            PlanSelection.validate(new Plan(plan.id().toString(), plan.priceVnd(), plan.months(), plan.maxCourses()), req.courseIds().stream().map(UUID::toString).toList());
-        } catch (IllegalArgumentException e) {
-            throw BillingProblems.validation("courseIds", "InvalidSelection", e.getMessage());
+        Instant now = clock.instant();
+        List<UUID> requestedCourseIds = req.courseIds() == null ? List.of() : req.courseIds();
+
+        // Determine whether this is a dynamic/user-scoped AI subscription or a Course plan order
+        PlanRow plan = null;
+        PlanKind kind;
+        if (req.planId() != null) {
+            plan = repo.findPlan(req.planId()).filter(PlanRow::active).orElseThrow(BillingProblems::planNotAvailable);
+            kind = PlanKind.fromNullable(plan.kind());
+        } else if (req.aiMonths() != null) {
+            kind = PlanKind.AI;
+        } else {
+            throw BillingProblems.validation("planId", "NotNull", "planId or aiMonths is required");
         }
-        List<OrderCourse> courses = repo.orderableCourses(req.courseIds());
-        if (courses.size() != req.courseIds().size()) {
-            throw BillingProblems.validation("courseIds", "CourseNotAvailable", "every course must be a published English9x course");
+
+        UUID lockedPlanId;
+        boolean lockedAllCourses;
+        int lockedMonths;
+        long lockedAmountVnd;
+        List<OrderCourse> courses;
+
+        if (kind == PlanKind.AI) {
+            if (!requestedCourseIds.isEmpty()) {
+                throw BillingProblems.validation("courseIds", "InvalidSelection", "AI package attaches to user account and takes no manual courseIds");
+            }
+            List<ActiveServedCourse> activeServed = repo.activeServedCourses(user, now);
+            int maxAllowedMonths = AiSubscriptionPolicy.maxAllowedMonths(
+                    now,
+                    activeServed.stream().map(ActiveServedCourse::validUntil).toList(),
+                    PLAN_ZONE);
+            if (maxAllowedMonths <= 0) {
+                throw BillingProblems.noActiveCourseForAi("Bạn cần có ít nhất 1 khoá học đang còn hạn để đăng ký Gói AI.");
+            }
+            int requestedMonths = req.aiMonths() != null
+                    ? req.aiMonths()
+                    : (plan != null ? Math.min(plan.months(), maxAllowedMonths) : 1);
+            try {
+                AiSubscriptionPolicy.validateMonths(requestedMonths, maxAllowedMonths);
+            } catch (IllegalArgumentException e) {
+                throw BillingProblems.aiMonthsExceedCourseRemaining(
+                        "Thời hạn Gói AI tối đa theo khoá học còn lại dài nhất của bạn là " + maxAllowedMonths + " tháng.");
+            }
+            long monthlyPrice = repo.aiMonthlyPriceVnd();
+            lockedPlanId = plan != null ? plan.id() : null;
+            lockedAllCourses = false;
+            lockedMonths = requestedMonths;
+            lockedAmountVnd = AiSubscriptionPolicy.computeAmountVnd(requestedMonths, monthlyPrice);
+            courses = activeServed.stream()
+                    .map(c -> new OrderCourse(c.courseId(), c.code(), c.title(), c.examCode()))
+                    .toList();
+        } else {
+            Plan domainPlan = new Plan(plan.id().toString(), plan.priceVnd(), plan.months(), plan.maxCourses(), kind, plan.allCourses());
+            List<String> requestedStrings = requestedCourseIds.stream().map(UUID::toString).toList();
+            try {
+                PlanSelection.validate(domainPlan, requestedStrings);
+            } catch (IllegalArgumentException e) {
+                throw BillingProblems.validation("courseIds", "InvalidSelection", e.getMessage());
+            }
+            if (plan.allCourses()) {
+                courses = repo.allOrderableCourses();
+            } else {
+                courses = repo.orderableCourses(requestedCourseIds);
+                if (courses.size() != requestedCourseIds.size()) {
+                    throw BillingProblems.validation("courseIds", "CourseNotAvailable", "every course must be a published English9x course");
+                }
+                if (!repo.hasActiveAllCoursesOrder(user, now)) {
+                    try {
+                        PlanCourseRules.validateSimultaneousCourses(
+                                repo.domainRules(),
+                                domainPlan,
+                                repo.activeConfirmedCoursePlanMonths(user, now),
+                                repo.activePersonalCourseIds(user, now),
+                                requestedStrings);
+                    } catch (IllegalArgumentException e) {
+                        throw BillingProblems.simultaneousCoursesExceeded(e.getMessage());
+                    }
+                }
+            }
+            lockedPlanId = plan.id();
+            lockedAllCourses = plan.allCourses();
+            lockedMonths = plan.months();
+            lockedAmountVnd = plan.priceVnd();
         }
+
         UUID orderId = UUID.randomUUID();
         String code = null;
         for (int attempt = 0; attempt < CODE_ATTEMPTS && code == null; attempt++) {
@@ -90,7 +168,7 @@ class OrderService {
             if (!Codes.isValidOrderCode(candidate)) {
                 throw new IllegalStateException("order code generator produced an invalid code");
             }
-            if (repo.insertOrder(orderId, candidate, user, plan.id(), plan.months(), plan.priceVnd(), clock.instant())) {
+            if (repo.insertOrder(orderId, candidate, user, lockedPlanId, kind.name(), lockedAllCourses, lockedMonths, lockedAmountVnd, now)) {
                 code = candidate;
             }
         }
@@ -101,16 +179,21 @@ class OrderService {
             repo.insertItem(orderId, user, c);
         }
         Map<String, Object> detail = new LinkedHashMap<>();
-        detail.put("planId", plan.id().toString());
+        if (lockedPlanId != null) {
+            detail.put("planId", lockedPlanId.toString());
+        }
+        detail.put("planKind", kind.name());
+        detail.put("planMonths", lockedMonths);
+        detail.put("allCourses", lockedAllCourses);
         detail.put("orderCode", code);
-        detail.put("amountVnd", plan.priceVnd());
+        detail.put("amountVnd", lockedAmountVnd);
         detail.put("courses", courses.size());
         audit.record("order.create", "order", orderId, detail);
         final String orderCode = code;
-        events.publishEvent(new OrderPlaced(orderId, orderCode, user, plan.priceVnd()));
-        String note = transferNote(orderCode, courses);
+        events.publishEvent(new OrderPlaced(orderId, orderCode, user, lockedAmountVnd));
+        String note = transferNote(orderCode, kind.name(), lockedAllCourses, courses);
         Optional<PayTo> to = payment.payTo();
-        return new OrderCreated(orderCode, plan.priceVnd(), note, to.map(t -> payment.qrPayload(t, plan.priceVnd(), note)).orElse(null),
+        return new OrderCreated(orderCode, lockedAmountVnd, note, to.map(t -> payment.qrPayload(t, lockedAmountVnd, note)).orElse(null),
                 to.map(t -> qrUrl(orderCode)).orElse(null), to.orElse(null));
     }
 
@@ -130,7 +213,6 @@ class OrderService {
         return view(o, repo.itemsOf(o.id(), user));
     }
 
-    /** The QR image of one of the caller's orders that still waits for payment: PNG bytes, 512 px. Anything else is a 404. */
     @Transactional(readOnly = true)
     byte[] qrPng(String code) {
         OrderView o = mine(code);
@@ -145,13 +227,21 @@ class OrderService {
     }
 
     private OrderView view(OrderRow o, List<OrderCourse> courses) {
-        String note = transferNote(o.code(), courses);
+        String note = transferNote(o.code(), o.planKind(), o.allCourses(), courses);
         Optional<PayTo> to = "PENDING_PAYMENT".equals(o.status()) ? payment.payTo() : Optional.empty();
-        return new OrderView(o.code(), o.status(), o.amountVnd(), o.planId(), o.licenseId(), o.planMonths(), o.createdAt(), note, courses, o.rejectReason(),
-                to.map(t -> payment.qrPayload(t, o.amountVnd(), note)).orElse(null), to.map(t -> qrUrl(o.code())).orElse(null), to.orElse(null));
+        return new OrderView(o.code(), o.status(), o.amountVnd(), o.planId(), o.licenseId(), o.planKind(), o.allCourses(), o.planMonths(), o.createdAt(), note, courses,
+                o.rejectReason(), to.map(t -> payment.qrPayload(t, o.amountVnd(), note)).orElse(null), to.map(t -> qrUrl(o.code())).orElse(null), to.orElse(null));
     }
 
-    private String transferNote(String code, List<OrderCourse> courses) {
-        return TransferNote.build(code, courses.stream().map(OrderCourse::code).sorted().toList(), props.transferNoteMaxLength());
+    private String transferNote(String code, String planKind, boolean allCourses, List<OrderCourse> courses) {
+        List<String> tags;
+        if ("AI".equals(planKind)) {
+            tags = List.of("AIPRO");
+        } else if (allCourses) {
+            tags = List.of("ALL");
+        } else {
+            tags = courses.stream().map(OrderCourse::code).sorted().toList();
+        }
+        return TransferNote.build(code, tags, props.transferNoteMaxLength());
     }
 }

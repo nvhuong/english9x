@@ -49,11 +49,15 @@ class SecurityConfiguration {
         "/api/auth/refresh", "/api/auth/logout", "/api/auth/password-reset/request", "/api/auth/password-reset/confirm",
         "/api/auth/oauth/exchange", "/api/auth/oauth/consent",
         // Telegram's updates: no token exists on that side; the call is accepted only with the secret header (notification module)
-        "/api/telegram/webhook"
+        "/api/telegram/webhook",
+        // Public English9x practice bank answer check: only scores PUBLISHED owner_org_id IS NULL practice exercises not inside any official test
+        "/api/practice/check"
     };
     static final String[] PUBLIC_GET = {"/api/platform/ping", "/api/auth/config", "/api/config/public", "/v3/api-docs", "/v3/api-docs/**",
         // the public course catalog (P3.1, F20): outlines only, row-level security decides what a guest or a person sees
-        "/api/catalog/courses", "/api/catalog/courses/*"};
+        "/api/catalog/courses", "/api/catalog/courses/*",
+        // the public English9x practice exercise bank & virtual exam hall catalog (types, content side, and mock test blueprints only)
+        "/api/practice/types", "/api/practice/exercises", "/api/practice/mock-exams"};
 
     @Bean
     @Order(100)

@@ -66,7 +66,7 @@ class AiGradeJobHandler implements JobExecutor {
                     yield JobResult.success();
                 }
                 case GRACE_NOT_OVER -> JobResult.failure("the late-sync grace of the attempt is not over");
-                case NOT_AI, TEACHER_QUEUE, DONE, ALREADY_DONE -> JobResult.success();
+                case NOT_AI, AI_LOCKED, TEACHER_QUEUE, DONE, ALREADY_DONE -> JobResult.success();
             };
         } catch (AiGradingException e) {
             if (e.kind() == AiGradingException.Kind.PERMANENT) {

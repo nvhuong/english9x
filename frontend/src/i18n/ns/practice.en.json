@@ -1,0 +1,45 @@
+{
+  "nav": {
+    "practice": "Practice Bank",
+    "mockExams": "Virtual Exam Hall"
+  },
+  "hero": {
+    "badge": "6 OFFICIAL EXAM SYSTEMS • POSTGRESQL LIVE",
+    "title": "Multi-Exam Practice Arena (TOEIC • IELTS • TOEFL • VSTEP • APTIS)",
+    "subtitle": "Practice all 90 official task types across TOEIC L&R, TOEIC S&W, IELTS, TOEFL iBT, VSTEP B1–C1, and Aptis ESOL on all 12 interaction kinds — scored live against PostgreSQL."
+  },
+  "stats": {
+    "exams": "Exam systems",
+    "types": "Official task types",
+    "kinds": "Interaction kinds",
+    "exercises": "Live DB exercises"
+  },
+  "filters": {
+    "exam": "Exam",
+    "skill": "Skill",
+    "type": "Specific question type",
+    "allExams": "All exams",
+    "allSkills": "All skills",
+    "allTypes": "All question types"
+  },
+  "workspace": {
+    "loading": "Loading exercises directly from PostgreSQL...",
+    "empty": "No exercises match this filter yet.",
+    "error": "Could not load exercises from the server.",
+    "check": "Check answer now",
+    "checking": "Scoring on DB...",
+    "retry": "Retry this item",
+    "prev": "← Previous",
+    "next": "Next exercise →",
+    "speakingDraftLabel": "Self-practice speaking response / outline (at least 15 words to compare with Band 8.0+ model)",
+    "speakingDraftPlaceholder": "Type your speaking outline or spoken transcript here to unlock the Band 8.0+ sample answer...",
+    "correct": "Spot on! Full points awarded ✨",
+    "wrong": "Not quite — review the official answer & explanation below",
+    "benchmarkMet": "Word-count target met! Compare with the Band 8.0+ model response below ✨",
+    "benchmarkShort": "Response is shorter than recommended — review rubric notes & model answer below",
+    "correctAnswer": "Official answer",
+    "explanation": "Explanation",
+    "transcript": "Audio transcript",
+    "sampleAnswer": "Model answer (Band 8.0+)"
+  }
+}

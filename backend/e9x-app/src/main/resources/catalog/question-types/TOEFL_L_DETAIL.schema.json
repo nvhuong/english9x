@@ -1,0 +1,96 @@
+{
+  "code": "TOEFL_L_DETAIL",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TOEFL iBT Listening lecture details (multi-select)",
+    "type": "object",
+    "properties": {
+      "audioMediaId": {
+        "title": "Audio media id",
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "stem": {
+        "title": "Question",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "pattern": "\\S"
+      },
+      "selectCount": {
+        "title": "Number of options to choose",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "options": {
+        "title": "Options",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 6,
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "title": "Option key",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,4}$"
+            },
+            "text": {
+              "title": "Option text",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "key",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "stem",
+      "selectCount",
+      "options"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Correct options",
+    "type": "object",
+    "properties": {
+      "slots": {
+        "title": "Accepted options",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,4}$"
+          }
+        }
+      },
+      "transcript": {
+        "title": "Transcript (review material)",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [
+      "slots"
+    ],
+    "additionalProperties": false
+  }
+}

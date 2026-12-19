@@ -23,15 +23,15 @@ export interface TabsProps {
 export function Tabs({ items, label, value, defaultValue, onValueChange, className }: TabsProps) {
   return (
     <RadixTabs.Root value={value} defaultValue={defaultValue ?? items[0]?.value} onValueChange={onValueChange} className={className}>
-      <RadixTabs.List aria-label={label} className="flex gap-1 border-b border-line">
+      <RadixTabs.List aria-label={label} className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-line bg-sunken p-1.5">
         {items.map((it) => (
           <RadixTabs.Trigger
             key={it.value}
             value={it.value}
             disabled={it.disabled}
             className={cn(
-              '-mb-px min-h-10 border-b-2 border-transparent px-4 font-semibold text-muted',
-              'data-[state=active]:border-accent data-[state=active]:text-ink disabled:opacity-50',
+              'min-h-9 cursor-pointer rounded-xl px-4 text-sm font-bold text-muted transition-all duration-150',
+              'hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-primary data-[state=active]:shadow-xs disabled:opacity-50',
             )}
           >
             {it.label}

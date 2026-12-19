@@ -18,7 +18,7 @@ function Bell() {
   return (
     <Link
       to="/notifications"
-      className="relative inline-flex size-9 items-center justify-center rounded-md text-ink no-underline hover:bg-sunken"
+      className="relative inline-flex size-9 items-center justify-center rounded-xl border border-line bg-surface text-ink no-underline shadow-xs transition-colors hover:border-primary hover:bg-sunken hover:text-primary"
     >
       <span className="sr-only">{n > 0 ? t('bell.withUnread', { count: n }) : t('bell.none')}</span>
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

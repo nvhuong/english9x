@@ -1,0 +1,59 @@
+{
+  "code": "APTIS_W_DUAL_REGISTER_EMAIL",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Aptis ESOL Writing Part 4 informal + formal emails",
+    "type": "object",
+    "properties": {
+      "clubNotice": {
+        "title": "Club announcement stimulus",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2500,
+        "pattern": "\\S"
+      },
+      "prompt": {
+        "title": "Writing task directions",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      },
+      "minWords": {
+        "title": "Minimum word count",
+        "type": "integer",
+        "minimum": 120,
+        "maximum": 1200
+      }
+    },
+    "required": [
+      "clubNotice",
+      "prompt",
+      "minWords"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Rubric & model response",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

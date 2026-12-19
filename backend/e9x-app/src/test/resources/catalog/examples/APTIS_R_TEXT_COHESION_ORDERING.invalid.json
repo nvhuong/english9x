@@ -1,0 +1,32 @@
+{
+  "expectedErrorPath": "answerKey.slots[2][0]",
+  "content": {
+    "items": [
+      {
+        "key": "A",
+        "text": "one"
+      },
+      {
+        "key": "B",
+        "text": "two"
+      },
+      {
+        "key": "C",
+        "text": "three"
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ],
+      [
+        "Z"
+      ]
+    ]
+  }
+}

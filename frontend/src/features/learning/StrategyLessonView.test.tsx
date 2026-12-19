@@ -120,4 +120,49 @@ describe('StrategyLessonView: the embedded question hides the answer until the l
     view(embedded, { questions: {} });
     expect(screen.getByText('Câu hỏi này chưa mở được.')).toBeInTheDocument();
   });
+
+  it('supports multi-blank GAP_TYPED and ORDERING embedded exercises with array answers', async () => {
+    const gapId = '8a1f0c5e-6b0e-4d0e-9a52-1f3a5c7e9b22';
+    const orderId = '8a1f0c5e-6b0e-4d0e-9a52-1f3a5c7e9b23';
+    const check = vi.fn().mockResolvedValue({ correct: true, correctAnswer: 'library, 09:00', explanation: 'Nghe kỹ đoạn đầu.' });
+    render(
+      <StrategyLessonView
+        title="Đa dạng bài tập"
+        blocks={[
+          { type: 'embedded-question', questionVersionId: gapId },
+          { type: 'embedded-question', questionVersionId: orderId },
+        ]}
+        mediaSrc={src}
+        questions={{
+          [gapId]: {
+            versionId: gapId,
+            typeCode: 'IELTS_L_SENTENCE_COMPLETION',
+            content: { text: 'Meet at the [[1]] before [[2]].' },
+          },
+          [orderId]: {
+            versionId: orderId,
+            typeCode: 'IELTS_R_FLOW_CHART_ORDERING',
+            content: {
+              instruction: 'Order the steps',
+              items: [
+                { key: 'A', text: 'Boil water' },
+                { key: 'B', text: 'Filter intake' },
+                { key: 'C', text: 'Store clean water' },
+              ],
+            },
+          },
+        }}
+        checkAnswer={check}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText(/Chỗ trống 1/), 'library');
+    await userEvent.type(screen.getByLabelText(/Chỗ trống 2/), '09:00');
+    const buttons = screen.getAllByRole('button', { name: 'Kiểm tra' });
+    await userEvent.click(buttons[0]!);
+    expect(check).toHaveBeenCalledWith(gapId, ['library', '09:00']);
+
+    await userEvent.click(screen.getByRole('button', { name: /Đưa mục 1 xuống/ }));
+    await userEvent.click(buttons[1]!);
+    expect(check).toHaveBeenCalledWith(orderId, ['B', 'A', 'C']);
+  });
 });

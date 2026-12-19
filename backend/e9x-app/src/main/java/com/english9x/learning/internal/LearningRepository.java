@@ -75,6 +75,17 @@ class LearningRepository {
                 rs.getBigDecimal("points").doubleValue()), lessonId, Timestamp.from(now));
     }
 
+    record TestExplanation(UUID questionVersionId, String explanation, String transcript) {}
+
+    java.util.Map<UUID, TestExplanation> testExplanations(UUID lessonId, Instant now) {
+        java.util.Map<UUID, TestExplanation> out = new java.util.HashMap<>();
+        jdbc.query("select * from learning_test_explanations(?, ?)", rs -> {
+            UUID qvId = rs.getObject("question_version_id", UUID.class);
+            out.put(qvId, new TestExplanation(qvId, rs.getString("explanation"), rs.getString("transcript")));
+        }, lessonId, Timestamp.from(now));
+        return out;
+    }
+
     void insertPractice(UUID user, UUID course, UUID lessonRef, Key key, JsonNode answer, boolean correct, double earned, Instant now) {
         jdbc.update("insert into practice_attempts(user_id, course_id, lesson_ref_id, question_version_id, type_code, answer, correct, earned, points, answered_at) "
                 + "values (?,?,?,?,?,?::jsonb,?,?,?,?)", user, course, lessonRef, key.questionVersionId(), key.typeCode(), text(answer), correct, earned, key.points(), Timestamp.from(now));
@@ -86,6 +97,12 @@ class LearningRepository {
         return jdbc.query("select completed, best_score from lesson_progress where user_id = ? and course_id = ? and ref_id = ?",
                 (rs, n) -> new Progress(rs.getBoolean(1), rs.getBigDecimal(2) == null ? null : rs.getBigDecimal(2).doubleValue()), user, course, ref).stream().findFirst()
                 .orElse(new Progress(false, null));
+    }
+
+    boolean hasSubmittedExamAttempt(UUID user, UUID testVersionId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from exam_attempts where user_id = ? and test_version_id = ? and status = 'SUBMITTED')",
+                Boolean.class, user, testVersionId));
     }
 
     /** Makes sure the row exists and locks it (concurrent attempts of one person queue behind it). */
@@ -184,5 +201,42 @@ class LearningRepository {
 
     List<String> chapterTitles(UUID version) {
         return jdbc.queryForList("select title from course_chapters where course_version_id = ? order by position", String.class, version);
+    }
+
+    record ActiveOwnedCourse(UUID courseId, String courseCode, String examCode, Instant validUntil) {}
+
+    List<ActiveOwnedCourse> activeOwnedCourses(UUID user, Instant now) {
+        return jdbc.query("""
+                select c.id, c.code, c.exam_code, max(e.valid_until) as valid_until
+                  from entitlements e
+                  join courses c on c.id = e.course_id
+                 where e.user_id = ?
+                   and e.valid_from <= ?
+                   and e.valid_until > ?
+                 group by c.id, c.code, c.exam_code
+                 order by max(e.valid_until) desc, c.code asc
+                """, (rs, n) -> new ActiveOwnedCourse(
+                rs.getObject(1, UUID.class),
+                rs.getString(2),
+                rs.getString(3),
+                rs.getTimestamp(4).toInstant()),
+                user, Timestamp.from(now), Timestamp.from(now));
+    }
+
+    boolean hasClassroomMembership(UUID user) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from class_members where user_id = ?)",
+                Boolean.class, user));
+    }
+
+    String latestPendingOrderCode(UUID user) {
+        return jdbc.query("""
+                select code
+                  from orders
+                 where user_id = ?
+                   and status = 'PENDING_PAYMENT'
+                 order by created_at desc
+                 limit 1
+                """, (rs, n) -> rs.getString(1), user).stream().findFirst().orElse(null);
     }
 }

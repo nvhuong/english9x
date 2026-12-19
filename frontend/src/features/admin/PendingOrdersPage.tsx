@@ -89,7 +89,25 @@ export default function PendingOrdersPage() {
                   <span className="text-muted">{o.userEmail ?? ''}</span>
                 </TableCell>
                 <TableCell>{money(o.amountVnd)}</TableCell>
-                <TableCell className="font-mono">{o.transferNote}</TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-1">
+                    <span className="font-mono">{o.transferNote}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {o.planKind === 'AI' ? (
+                        <Badge tone="violet">🤖 Gói AI {o.planMonths}T</Badge>
+                      ) : o.allCourses ? (
+                        <Badge tone="mint">🌟 Toàn bộ khoá ({o.planMonths}T)</Badge>
+                      ) : (
+                        <Badge tone="sky">📚 Khoá học ({o.planMonths}T)</Badge>
+                      )}
+                      {o.courseCodes.length > 0 && (
+                        <span className="font-mono text-xs text-muted">
+                          {o.planKind === 'AI' ? `Phục vụ: ${o.courseCodes.join(', ')}` : o.courseCodes.join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </TableCell>
                 <TableCell>
                   <Badge tone={o.status === 'CONFIRMED' ? 'success' : o.status === 'PENDING_PAYMENT' ? 'warning' : o.status === 'REJECTED' ? 'danger' : 'neutral'}>{t(`order.status.${o.status}`)}</Badge>
                 </TableCell>

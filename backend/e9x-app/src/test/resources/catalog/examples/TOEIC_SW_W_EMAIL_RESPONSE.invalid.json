@@ -1,0 +1,8 @@
+{
+  "expectedErrorPath": "content.prompt",
+  "content": {
+    "receivedEmail": "From: A. Jenkins — Subject: Catering Inquiry for June 12 Seminar",
+    "minWords": 80
+  },
+  "answerKey": {}
+}

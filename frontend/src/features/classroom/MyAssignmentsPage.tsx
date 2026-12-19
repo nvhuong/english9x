@@ -13,9 +13,22 @@ export default function MyAssignmentsPage() {
   const list = useMyAssignments();
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="font-sans text-3xl font-black tracking-tight text-ink sm:text-4xl">{t('mine.title')}</h1>
-        <p className="mt-2 max-w-prose text-muted">{t('mine.description')}</p>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-sans text-3xl font-black tracking-tight text-ink sm:text-4xl">{t('mine.title')}</h1>
+          <p className="mt-2 max-w-prose text-muted">{t('mine.description')}</p>
+        </div>
+        <div className="inline-flex items-center gap-1 rounded-2xl border border-line bg-sunken/85 p-1">
+          <span className="rounded-xl bg-primary px-3.5 py-1.5 text-xs font-extrabold text-on-primary shadow-xs">
+            📝 Bài được giao
+          </span>
+          <Link
+            to="/schedule"
+            className="rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-ink no-underline transition-colors hover:bg-surface"
+          >
+            📅 Lịch học lớp
+          </Link>
+        </div>
       </header>
       {list.isPending && <p role="status" className="text-muted">{t('mine.loading')}</p>}
       {list.isError && (

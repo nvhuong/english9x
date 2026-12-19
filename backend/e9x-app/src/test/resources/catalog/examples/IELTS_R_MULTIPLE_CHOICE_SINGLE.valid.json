@@ -1,0 +1,14 @@
+{
+  "content": {
+    "stem": "What is the writer's primary argument in the third paragraph?",
+    "options": [
+      { "key": "A", "text": "Urban tree canopies reduce peak summer road temperatures." },
+      { "key": "B", "text": "Subway expansion is cheaper than surface tramways." },
+      { "key": "C", "text": "Historic facades should never be altered." },
+      { "key": "D", "text": "Tourism revenue fluctuates with exchange rates." }
+    ]
+  },
+  "answerKey": {
+    "slots": [["A"]]
+  }
+}

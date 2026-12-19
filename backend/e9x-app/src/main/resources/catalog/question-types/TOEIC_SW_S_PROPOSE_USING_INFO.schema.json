@@ -1,0 +1,66 @@
+{
+  "code": "TOEIC_SW_S_PROPOSE_USING_INFO",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TOEIC Speaking Q8-10 Respond Using Provided Information",
+    "type": "object",
+    "properties": {
+      "referenceSchedule": {
+        "title": "Provided schedule / agenda card",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 3000,
+        "pattern": "\\S"
+      },
+      "topic": {
+        "title": "Caller scenario",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "pattern": "\\S"
+      },
+      "questions": {
+        "title": "Caller questions",
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 4,
+        "items": {
+          "title": "Entry",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "required": [
+      "referenceSchedule",
+      "topic",
+      "questions"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Speaking model answer & examiner notes",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

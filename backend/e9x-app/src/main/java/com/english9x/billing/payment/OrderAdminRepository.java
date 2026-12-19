@@ -16,10 +16,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 class OrderAdminRepository {
 
-    record AdminOrder(UUID id, String code, UUID userId, UUID planId, UUID licenseId, int planMonths, long amountVnd, String status, Instant createdAt, Instant confirmedAt,
-                      String bankRef, String rejectReason) {}
+    record AdminOrder(UUID id, String code, UUID userId, UUID planId, UUID licenseId, String planKind, boolean allCourses, int planMonths, long amountVnd, String status,
+                      Instant createdAt, Instant confirmedAt, String bankRef, String rejectReason) {}
 
-    private static final String COLUMNS = "id, code, user_id, plan_id, license_id, plan_months, amount_vnd, status, created_at, confirmed_at, bank_ref, reject_reason";
+    private static final String COLUMNS = "id, code, user_id, plan_id, license_id, plan_kind, all_courses, plan_months, amount_vnd, status, created_at, confirmed_at, bank_ref, reject_reason";
 
     private final JdbcTemplate jdbc;
 
@@ -43,6 +43,16 @@ class OrderAdminRepository {
                 rs -> {
                     out.put(rs.getObject("course_id", UUID.class), rs.getString("course_code").strip());
                 }, orderId);
+        return out;
+    }
+
+    /** All currently PUBLISHED English9x courses (for confirming a 12+ month all_courses order). */
+    Map<UUID, String> allPublishedEnglish9xCourses() {
+        Map<UUID, String> out = new LinkedHashMap<>();
+        jdbc.query("select id, code from courses where owner_org_id is null and status = 'PUBLISHED' order by code",
+                rs -> {
+                    out.put(rs.getObject("id", UUID.class), rs.getString("code").strip());
+                });
         return out;
     }
 
@@ -77,10 +87,20 @@ class OrderAdminRepository {
                 userId, courseId, Timestamp.from(from), Timestamp.from(until), orderId);
     }
 
+    Optional<Instant> latestActiveAiUntil(UUID userId, Instant now) {
+        return jdbc.query("select valid_until from ai_entitlements where user_id = ? and valid_until > ? order by valid_until desc limit 1",
+                (rs, i) -> rs.getTimestamp(1).toInstant(), userId, Timestamp.from(now)).stream().findFirst();
+    }
+
+    void insertAiEntitlement(UUID userId, Instant from, Instant until, UUID orderId) {
+        jdbc.update("insert into ai_entitlements(user_id, valid_from, valid_until, source_order_id) values (?, ?, ?, ?)",
+                userId, Timestamp.from(from), Timestamp.from(until), orderId);
+    }
+
     private static AdminOrder row(java.sql.ResultSet rs) throws java.sql.SQLException {
         Timestamp confirmed = rs.getTimestamp("confirmed_at");
-        return new AdminOrder(rs.getObject("id", UUID.class), rs.getString("code").strip(), rs.getObject("user_id", UUID.class), rs.getObject("plan_id", UUID.class), rs.getObject("license_id", UUID.class),
-                rs.getInt("plan_months"), rs.getLong("amount_vnd"), rs.getString("status"), rs.getTimestamp("created_at").toInstant(),
-                confirmed == null ? null : confirmed.toInstant(), rs.getString("bank_ref"), rs.getString("reject_reason"));
+        return new AdminOrder(rs.getObject("id", UUID.class), rs.getString("code").strip(), rs.getObject("user_id", UUID.class), rs.getObject("plan_id", UUID.class),
+                rs.getObject("license_id", UUID.class), rs.getString("plan_kind"), rs.getBoolean("all_courses"), rs.getInt("plan_months"), rs.getLong("amount_vnd"), rs.getString("status"),
+                rs.getTimestamp("created_at").toInstant(), confirmed == null ? null : confirmed.toInstant(), rs.getString("bank_ref"), rs.getString("reject_reason"));
     }
 }

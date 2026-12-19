@@ -62,6 +62,13 @@ final class Consistency {
                     variantsAmong(slots, uniqueKeys(content.path("choices"), "content.choices", out), out);
                 }
             }
+            case ORDERING -> {
+                Set<String> keys = uniqueKeys(content.path("items"), "content.items", out);
+                if (slots.size() != content.path("items").size()) {
+                    out.add(new FieldError("answerKey.slots", "needs one ordered position per item"));
+                }
+                variantsAmong(slots, keys, out);
+            }
             default -> {
                 // TRUE_FALSE_NG and YES_NO_NG are closed enums in the schema; SHORT_ANSWER has nothing to cross-check;
                 // ESSAY and SPEAKING_RESPONSE have no key to score

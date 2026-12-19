@@ -1,0 +1,15 @@
+{
+  "expectedErrorPath": "answerKey.slots[0][0]",
+  "content": {
+    "stem": "What does Ms. Lim mean at 2:05 P.M.?",
+    "options": [
+      { "key": "A", "text": "one" },
+      { "key": "B", "text": "two" },
+      { "key": "C", "text": "three" },
+      { "key": "D", "text": "four" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["E"]]
+  }
+}

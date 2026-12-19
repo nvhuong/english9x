@@ -74,6 +74,7 @@ public final class SweepFixtures {
     public final UUID classMemberA = UUID.randomUUID();
     public final UUID classMemberForCourses = UUID.randomUUID();
     public final UUID publishedTestVersion = UUID.randomUUID();
+    public final UUID publishedPracticeVersion = UUID.randomUUID();
     public final UUID assignmentA = UUID.randomUUID();
     public final UUID assignmentB = UUID.randomUUID();
     public final UUID sessionA = UUID.randomUUID();
@@ -143,7 +144,8 @@ public final class SweepFixtures {
         // P4.4: the statistic of one objective question of B's attempt (the weakness page reads the person's own rows only; nothing lists another person's)
         su.update("insert into item_type_stats(attempt_id,question_version_id,user_id,owner_org_id,exam_code,type_code,skill,earned,max_points,correct) "
                 + "values (?,gen_random_uuid(),?,?,'IELTS','IELTS_R_SHORT_ANSWER','READING',1,1,true)", attemptB, userB, orgB);
-        // P4.2: the AI grading record and evaluation of B's attempt
+        // P4.2: the AI grading record and evaluation of B's attempt, plus B's user-scoped AI package entitlement
+        su.update("insert into ai_entitlements(user_id,valid_from,valid_until,source_order_id) values (?,now()-interval '1 day',now()+interval '30 days',gen_random_uuid())", userB);
         su.update("insert into ai_gradings(attempt_id,user_id,owner_org_id,state) values (?,?,?,'DONE')", attemptB, userB, orgB);
         su.update("insert into ai_evaluations(attempt_id,question_id,user_id,owner_org_id,model,input_tokens,output_tokens,cost_vnd,band,result) values (?,?,?,?,'gemini',1,1,0,6,'{}'::jsonb)", attemptB, questionOfB, userB, orgB);
         // P4.3: org B grades its own learners; B's attempt is in its teachers' queue and has a teacher's review (read through the queue routes only by B's teachers)
@@ -224,6 +226,9 @@ public final class SweepFixtures {
                 + "values (?,?,?,'IELTS','IELTS_R_SHORT_ANSWER',1,?,'{\"stem\":\"s\",\"prompt\":\"p\"}','{\"slots\":[[\"k\"]]}',?)";
         su.update(q, questionB, orgB, userB);
         su.update(qv, questionVersionB, questionB, orgB, "PUBLISHED", userB);
+        UUID pubPracticeQ = UUID.randomUUID();
+        su.update(q, pubPracticeQ, null, admin);
+        su.update(qv, publishedPracticeVersion, pubPracticeQ, null, "PUBLISHED", admin);
         su.update("insert into question_groups(id,owner_org_id,exam_code,created_by) values (?,?,'IELTS',?)", groupB, orgB, userB);
         su.update("insert into question_group_versions(id,group_id,owner_org_id,exam_code,version_no,status,content,created_by) values (?,?,?,'IELTS',1,'DRAFT','{\"title\":\"b\"}',?)",
                 groupVersionB, groupB, orgB, userB);
@@ -486,6 +491,9 @@ public final class SweepFixtures {
         String plan = "{\"name\":\"Sweep\",\"priceVnd\":1000,\"months\":1,\"maxCourses\":1,\"active\":true}";
         all.put("POST /api/admin/plans", ForeignIdSweep.Fixture.write(plan, List.of(), new ForeignIdSweep.Control(Map.of(), null, ForeignIdSweep.ADMIN)));
         all.put("PUT /api/admin/plans/{id}", ForeignIdSweep.Fixture.write(plan, List.of(), new ForeignIdSweep.Control(slot("id", planId), null, ForeignIdSweep.ADMIN)));
+        String planRules = "{\"rules\":[{\"minMonths\":1,\"maxMonths\":3,\"allCourses\":false,\"maxCourses\":3},{\"minMonths\":4,\"maxMonths\":6,\"allCourses\":false,\"maxCourses\":5},{\"minMonths\":12,\"maxMonths\":null,\"allCourses\":true,\"maxCourses\":null}]}";
+        all.put("PUT /api/admin/plan-rules", ForeignIdSweep.Fixture.write(planRules, List.of(), new ForeignIdSweep.Control(Map.of(), null, ForeignIdSweep.ADMIN)));
+        all.put("PUT /api/admin/ai-pricing", ForeignIdSweep.Fixture.write("{\"monthlyPriceVnd\":100000}", List.of(), new ForeignIdSweep.Control(Map.of(), null, ForeignIdSweep.ADMIN)));
         all.put("GET /api/orders/{code}", ForeignIdSweep.Fixture.read(List.of(
                 new ForeignIdSweep.Attempt(slot("code", orderCodeB)), new ForeignIdSweep.Attempt(slot("code", "NOSUCH")))));
         // P5.2: the administrators' routes. A's ORG_ADMIN is refused with 403 whatever the code; the SYS_ADMIN control really decides A's member's own pending order.
@@ -636,6 +644,12 @@ public final class SweepFixtures {
         all.put("GET /api/learning/chapter-tests/{id}", new ForeignIdSweep.Fixture(null, List.of(), null, why));
         all.put("POST /api/learning/chapter-tests/{id}/attempts", new ForeignIdSweep.Fixture("{\"answers\":[]}", List.of(), null, why));
         all.put("POST /api/learning/heartbeat", new ForeignIdSweep.Fixture("{\"courseId\":\"" + none + "\",\"lessonId\":\"" + none + "\"}", List.of(), null, why));
+        String foreignPractice = "{\"questionVersionId\":\"" + questionVersionB + "\",\"answer\":\"k\"}";
+        String publicPractice = "{\"questionVersionId\":\"" + publishedPracticeVersion + "\",\"answer\":\"k\"}";
+        all.put("POST /api/practice/check", ForeignIdSweep.Fixture.write(
+                foreignPractice,
+                List.of(new ForeignIdSweep.Attempt(Map.of(), foreignPractice)),
+                ForeignIdSweep.Control.of(Map.of(), publicPractice)));
     }
 
     /**
@@ -689,6 +703,8 @@ public final class SweepFixtures {
             Map.entry("notification_deliveries", "P1.8: RLS on with no policy, no privilege for the request role, only the delivery functions touch it"),
             Map.entry("event_publication", "P1.8: Spring Modulith's registry of module events: ids, no tenant column, no endpoint reads it"),
             Map.entry("plans", "P5.1: the price list, the same for every tenant; the request role reads active plans and only a real SYS_ADMIN writes (OrderServiceIT.planAdminIsSysAdminOnly...)"),
+            Map.entry("plan_course_rules", "P5.1: the global duration-to-course-quota rules, the same for every tenant; readable by the request role and writable only by a real SYS_ADMIN"),
+            Map.entry("ai_pricing_settings", "P5.1: the global monthly AI subscription price (100k VND/month), the same for every tenant; readable by the request role and writable only by a real SYS_ADMIN"),
             Map.entry("payment_accounts", "P5.2: the one bank account every payer pays into, the same for every tenant; the request role reads the active row and only a real SYS_ADMIN writes it (OrderAdminIT.paymentAccountAdmin..., 43_payment_accounts.sql)"),
             Map.entry("exams", "reference data every tenant shares (IELTS, TOEIC), the same for everybody; read-only for the application (P2.1)"),
             Map.entry("exam_sections", "P2.1: reference data of the catalog, the same for everybody, read-only for the application"),

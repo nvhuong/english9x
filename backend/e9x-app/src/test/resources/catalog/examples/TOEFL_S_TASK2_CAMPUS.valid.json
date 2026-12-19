@@ -1,0 +1,12 @@
+{
+  "content": {
+    "campusAnnouncement": "The library will convert the ground-floor reading hall into a collaborative café.",
+    "dialogueSummary": "The woman opposes the plan because quiet study seats are already scarce during finals.",
+    "topic": "State the woman’s opinion and explain the reasons she gives for holding it.",
+    "prepareSeconds": 30,
+    "speakSeconds": 60
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

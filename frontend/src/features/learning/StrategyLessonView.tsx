@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../design';
+import { Badge, Button } from '../../design';
 import { videoEmbedSrc } from '../cms/lesson-editor/blocks';
 import type { Block } from '../cms/lesson-editor/types';
+import { QuestionInput } from '../exam/QuestionInput';
+import { ZoomableImage } from '../exam/ZoomableImage';
+import { isAnswered, kindOfQuestion, optionsOf } from '../exam/kinds';
+import type { Json, JsonObject } from '../exam/types';
+import { PracticeAudioPlayer } from '../practice/PracticeAudioPlayer';
 
 export type StoredFileKind = 'IMAGE' | 'AUDIO' | 'VIDEO';
 
@@ -29,7 +34,7 @@ export interface StrategyLessonViewProps {
   /** The learner view of each embedded question, by question version id; a missing one is announced, not hidden. */
   questions: Record<string, EmbeddedQuestionData | undefined>;
   /** Checks an answer on the server; without it an embedded question is shown but cannot be answered. */
-  checkAnswer?: (questionVersionId: string, answer: string) => Promise<AnswerFeedback>;
+  checkAnswer?: (questionVersionId: string, answer: Json) => Promise<AnswerFeedback>;
 }
 
 /**
@@ -97,9 +102,11 @@ function BlockView({ block, mediaSrc, questions, checkAnswer }: { block: Block }
       );
     case 'image': {
       const src = mediaSrc('IMAGE', block.imageMediaId);
-      return (
+      return src ? (
+        <ZoomableImage src={src} alt={block.alt} caption={block.caption} />
+      ) : (
         <figure>
-          {src ? <img src={src} alt={block.alt} className="max-w-full rounded-md" /> : <p className="font-sans text-sm text-muted">{t('view.mediaMissing')}</p>}
+          <p className="font-sans text-sm text-muted">{t('view.mediaMissing')}</p>
           <Caption text={block.caption} />
         </figure>
       );
@@ -107,8 +114,12 @@ function BlockView({ block, mediaSrc, questions, checkAnswer }: { block: Block }
     case 'audio': {
       const src = mediaSrc('AUDIO', block.audioMediaId);
       return (
-        <figure>
-          {src ? <audio controls preload="metadata" src={src} aria-label={block.caption ?? t('blockType.audio')} className="w-full" /> : <p className="font-sans text-sm text-muted">{t('view.mediaMissing')}</p>}
+        <figure className="flex flex-col gap-1.5">
+          {src ? (
+            <PracticeAudioPlayer src={src} label={block.caption ?? t('blockType.audio')} />
+          ) : (
+            <p className="font-sans text-sm text-muted">{t('view.mediaMissing')}</p>
+          )}
           <Caption text={block.caption} />
         </figure>
       );
@@ -150,15 +161,15 @@ function BlockView({ block, mediaSrc, questions, checkAnswer }: { block: Block }
       return (
         <aside
           aria-label={t(`view.${block.kind}`)}
-          className={`rounded-md border-l-4 p-3 font-sans ${block.kind === 'tip' ? 'border-success bg-success-bg' : 'border-danger bg-danger-bg'}`}
+          className={`rounded-2xl border-l-4 p-4 font-sans shadow-xs ${block.kind === 'tip' ? 'border-tip bg-tip-bg' : 'border-trap bg-trap-bg'}`}
         >
-          <p className="text-sm font-bold text-ink">{t(`view.${block.kind}`)}</p>
-          <p className="whitespace-pre-line text-ink">{block.text}</p>
+          <p className={`text-sm font-extrabold ${block.kind === 'tip' ? 'text-tip' : 'text-trap'}`}>{t(`view.${block.kind}`)}</p>
+          <p className="mt-1 whitespace-pre-line text-ink">{block.text}</p>
         </aside>
       );
     case 'embedded-question': {
       const q = questions[block.questionVersionId];
-      return q ? <EmbeddedQuestion question={q} checkAnswer={checkAnswer} /> : <p className="font-sans text-sm text-muted">{t('view.questionMissing')}</p>;
+      return q ? <EmbeddedQuestion question={q} mediaSrc={mediaSrc} checkAnswer={checkAnswer} /> : <p className="font-sans text-sm text-muted">{t('view.questionMissing')}</p>;
     }
     case 'worked-example':
       return <WorkedExample block={block} />;
@@ -196,22 +207,41 @@ function WorkedExample({ block }: { block: Extract<Block, { type: 'worked-exampl
   );
 }
 
-function EmbeddedQuestion({ question, checkAnswer }: { question: EmbeddedQuestionData; checkAnswer?: StrategyLessonViewProps['checkAnswer'] }) {
+function EmbeddedQuestion({
+  question,
+  mediaSrc,
+  checkAnswer,
+}: {
+  question: EmbeddedQuestionData;
+  mediaSrc: StrategyLessonViewProps['mediaSrc'];
+  checkAnswer?: StrategyLessonViewProps['checkAnswer'];
+}) {
   const { t } = useTranslation('lessons');
-  const [answer, setAnswer] = useState('');
+  const content = question.content as JsonObject;
+  const kind = kindOfQuestion(question.typeCode, content);
+  const [answer, setAnswer] = useState<Json | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
   const [failed, setFailed] = useState(false);
-  const { stem, options } = question.content;
-  const name = `eq-${question.versionId}`;
   const answered = feedback !== null;
 
+  const audioId = typeof content.audioMediaId === 'string' ? content.audioMediaId : undefined;
+  const imageId = typeof content.imageMediaId === 'string' ? content.imageMediaId : undefined;
+  const audioUrl = audioId ? mediaSrc('AUDIO', audioId) : undefined;
+  const imageUrl = imageId ? mediaSrc('IMAGE', imageId) : undefined;
+
+  const effectiveAnswer: Json | undefined =
+    kind === 'ORDERING' && answer === undefined
+      ? optionsOf(content.items).map((i) => i.key)
+      : answer;
+  const ready = isAnswered(effectiveAnswer);
+
   async function check() {
-    if (!checkAnswer || !answer) return;
+    if (!checkAnswer || !ready || effectiveAnswer === undefined) return;
     setBusy(true);
     setFailed(false);
     try {
-      setFeedback(await checkAnswer(question.versionId, answer));
+      setFeedback(await checkAnswer(question.versionId, effectiveAnswer));
     } catch {
       setFailed(true);
     } finally {
@@ -220,29 +250,31 @@ function EmbeddedQuestion({ question, checkAnswer }: { question: EmbeddedQuestio
   }
 
   return (
-    <section aria-label={t('view.question')} className="rounded-md border border-edge bg-surface p-4 font-sans">
-      <h3 className="text-sm font-bold text-muted">{t('view.question')}</h3>
-      {stem && <p className="mt-1 text-ink">{stem}</p>}
-      {Array.isArray(options) && options.length > 0 ? (
-        <fieldset disabled={answered || !checkAnswer} className="mt-2 flex flex-col gap-1">
-          <legend className="sr-only">{t('view.yourAnswer')}</legend>
-          {options.map((o) => (
-            <label key={o.key} className="flex items-start gap-2 text-ink">
-              <input type="radio" name={name} value={o.key} checked={answer === o.key} onChange={() => setAnswer(o.key)} />
-              <span>
-                <strong>{o.key}.</strong> {o.text}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      ) : (
-        <label className="mt-2 flex flex-col gap-1 text-sm font-semibold text-ink">
-          {t('view.yourAnswer')}
-          <input type="text" value={answer} disabled={answered || !checkAnswer} onChange={(e) => setAnswer(e.target.value)} className="min-h-10 rounded-md border border-edge bg-surface px-3 font-normal" />
-        </label>
+    <section aria-label={t('view.question')} className="rounded-2xl border border-edge bg-surface p-5 font-sans shadow-xs">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-extrabold uppercase tracking-wider text-primary">{t('view.question')}</h3>
+        <div className="flex items-center gap-1.5">
+          <Badge tone="sky">{question.typeCode}</Badge>
+          <Badge tone="violet">{kind}</Badge>
+        </div>
+      </div>
+      {(audioUrl || imageUrl) && (
+        <div className="my-3 flex flex-col gap-3">
+          {audioUrl && <PracticeAudioPlayer src={audioUrl} label={`Audio ${question.typeCode}`} />}
+          {imageUrl && <ZoomableImage src={imageUrl} alt={question.typeCode} />}
+        </div>
       )}
+      <fieldset disabled={answered || !checkAnswer} className="mt-2 border-0 p-0">
+        <QuestionInput
+          kind={kind}
+          content={content}
+          value={effectiveAnswer}
+          onChange={setAnswer}
+          number={1}
+        />
+      </fieldset>
       {checkAnswer && !answered && (
-        <Button className="mt-3" size="sm" loading={busy} disabled={!answer} onClick={() => void check()}>
+        <Button className="mt-3" size="sm" loading={busy} disabled={!ready} onClick={() => void check()}>
           {busy ? t('view.checking') : t('view.check')}
         </Button>
       )}
@@ -252,11 +284,16 @@ function EmbeddedQuestion({ question, checkAnswer }: { question: EmbeddedQuestio
         </p>
       )}
       {feedback && (
-        <div role="status" className="mt-3 text-ink">
-          <p className="font-bold">{feedback.correct ? t('view.correct') : t('view.wrong')}</p>
-          {feedback.correctAnswer && <p>{t('view.correctAnswer', { answer: feedback.correctAnswer })}</p>}
+        <div
+          role="status"
+          className={`mt-3 rounded-xl border p-3.5 text-ink ${feedback.correct ? 'border-success/30 bg-success-bg' : 'border-danger/30 bg-danger-bg'}`}
+        >
+          <p className={`font-extrabold ${feedback.correct ? 'text-success' : 'text-danger'}`}>
+            {feedback.correct ? t('view.correct') : t('view.wrong')}
+          </p>
+          {feedback.correctAnswer && <p className="mt-1 font-semibold">{t('view.correctAnswer', { answer: feedback.correctAnswer })}</p>}
           {feedback.explanation && (
-            <p>
+            <p className="mt-1 text-sm">
               <strong>{t('view.explanation')}:</strong> {feedback.explanation}
             </p>
           )}

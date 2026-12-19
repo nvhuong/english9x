@@ -37,6 +37,14 @@ export interface ChapterTestData {
   groups: { content?: { title?: string; instructions?: string; passage?: string; [key: string]: unknown }; questions: LearningQuestion[] }[];
 }
 
+export interface ChapterTestReviewItemData {
+  questionVersionId: string;
+  correct: boolean;
+  correctAnswer: string;
+  explanation?: string | null;
+  transcript?: string | null;
+}
+
 export interface AttemptResultData {
   attemptNo: number;
   score: number;
@@ -46,10 +54,12 @@ export interface AttemptResultData {
   bestScore: number;
   attemptsUsed: number;
   attemptsLeft?: number | null;
+  review?: ChapterTestReviewItemData[];
 }
 
 export interface MapLessonData {
   id: string;
+  refId?: string | null;
   kind: 'LESSON' | 'CHAPTER_TEST' | 'MOCK_TEST';
   title: string;
   completed: boolean;

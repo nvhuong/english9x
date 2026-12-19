@@ -1,0 +1,41 @@
+{
+  "content": {
+    "instruction": "Complete the summary using the list of words A-E below.",
+    "items": [
+      {
+        "text": "Blank 31: Urban green roofs reduce peak ___."
+      },
+      {
+        "text": "Blank 32: Native plants require minimal ___."
+      }
+    ],
+    "choices": [
+      {
+        "key": "A",
+        "text": "runoff"
+      },
+      {
+        "key": "B",
+        "text": "irrigation"
+      },
+      {
+        "key": "C",
+        "text": "concrete"
+      },
+      {
+        "key": "D",
+        "text": "erosion"
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ]
+    ]
+  }
+}

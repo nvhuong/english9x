@@ -28,9 +28,18 @@ class ScoreAggregatesTest {
     @Test
     void examsKeepTheirOwnAggregate() {
         assertEquals("TOTAL", ScoreAggregates.aggregateSkill("TOEIC"));
+        assertEquals("TOTAL", ScoreAggregates.aggregateSkill("TOEIC_SW"));
         assertEquals("OVERALL", ScoreAggregates.aggregateSkill("IELTS"));
+        assertEquals("TOTAL", ScoreAggregates.aggregateSkill("TOEFL"));
+        assertEquals("OVERALL", ScoreAggregates.aggregateSkill("VSTEP"));
+        assertEquals("TOTAL", ScoreAggregates.aggregateSkill("APTIS"));
         assertEquals(null, ScoreAggregates.aggregateSkill("OTHER"));
         assertTrue(ScoreAggregates.of("OTHER", Map.of()).isEmpty());
+
+        assertEquals(360.0, ScoreAggregates.of("TOEIC_SW", Map.of("SPEAKING", 180.0, "WRITING", 180.0)).getAsDouble());
+        assertEquals(108.0, ScoreAggregates.of("TOEFL", Map.of("LISTENING", 28.0, "READING", 29.0, "WRITING", 26.0, "SPEAKING", 25.0)).getAsDouble());
+        assertEquals(6.0, ScoreAggregates.of("VSTEP", Map.of("LISTENING", 5.5, "READING", 6.0, "WRITING", 5.5, "SPEAKING", 6.0)).getAsDouble(), "5.75 rounds to 6.0 (B2)");
+        assertEquals(172.0, ScoreAggregates.of("APTIS", Map.of("LISTENING", 44.0, "READING", 46.0, "WRITING", 40.0, "SPEAKING", 42.0)).getAsDouble());
     }
 
     @Test

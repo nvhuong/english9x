@@ -52,7 +52,7 @@ export const seed = {
    * A verified learner who holds an active plan on `courses` published courses (order-sourced entitlements of 30 days, as the confirmation of
    * an order in P5.2 will make them). The courses are real rows of the catalog's course table (billing seed, P5.1); the lesson pages come with P3.1.
    */
-  learnerWithPlan: async (opts: { courses: number | string[]; examCode?: 'IELTS' | 'TOEIC' } = { courses: 1 }): Promise<SeededLearner & { courseIds: string[] }> => {
+  learnerWithPlan: async (opts: { courses: number | string[]; examCode?: 'IELTS' | 'TOEIC'; withAi?: boolean } = { courses: 1 }): Promise<SeededLearner & { courseIds: string[] }> => {
     const learner = await seed.verifiedLearner();
     const n = Array.isArray(opts.courses) ? opts.courses.length : opts.courses;
     const courseIds: string[] = [];
@@ -61,13 +61,17 @@ export const seed = {
       await seed.billing.entitlement({ userId: learner.userId, courseId: course.courseId, endsInDays: 30 });
       courseIds.push(course.courseId);
     }
+    if (opts.withAi !== false) {
+      await seed.billing.aiEntitlement({ userId: learner.userId, endsInDays: 30 });
+    }
     return { ...learner, courseIds };
   },
 
   /** Billing fixtures (P5.1): courses, entitlements with any dates, aged orders, the real jobs on demand, the real access gate asked as a person. */
   billing: {
     course: (examCode?: string) => post<{ courseId: string; code: string }>('billing/course', examCode ? { examCode } : undefined),
-    entitlement: (opts: { userId: string; courseId: string; startsInDays?: number; endsInDays?: number; endsInHours?: number; endsInSeconds?: number }) => post<{ entitlementId: string }>('billing/entitlement', opts),
+    entitlement: (opts: { userId: string; courseId: string; startsInMonths?: number; endsInMonths?: number; startsInDays?: number; endsInDays?: number; endsInHours?: number; endsInSeconds?: number }) => post<{ entitlementId: string }>('billing/entitlement', opts),
+    aiEntitlement: (opts: { userId: string; startsInDays?: number; endsInDays?: number; endsInHours?: number; endsInSeconds?: number }) => post<{ aiEntitlementId: string }>('billing/ai-entitlement', opts),
     agedOrder: (opts: { userId: string; planId: string; ageDays: number }) => post<{ orderId: string; code: string }>('billing/aged-order', opts),
     runJob: (type: 'expire_orders' | 'expire_entitlements' | 'plan_expiry_reminder') => post<{ queued: string }>('billing/run-job', { type }),
     gate: (opts: { userId: string; courseId: string; attemptStartedDaysAgo?: number }) => post<{ activeFor: boolean; canContinueAttempt?: boolean }>('billing/gate', opts),
@@ -90,7 +94,7 @@ export const seed = {
     /** What the AI grading wrote (P4.2): `state` is null until it decided; one evaluation per graded response. */
     ai: (attemptId: string) =>
       post<{
-        state: 'DONE' | 'AI_FAILED' | 'TEACHER_QUEUE' | null;
+        state: 'DONE' | 'AI_FAILED' | 'TEACHER_QUEUE' | 'AI_LOCKED' | null;
         evaluations: Array<{ section: string; model: string; inputTokens: number; outputTokens: number; costVnd: number; band: number; result: string }>;
       }>('grading/ai', { attemptId }),
     /** The grading mode of one test (a TEST-scope policy row, like the administrator's screen writes): TEACHER or BOTH put the attempts of that test in the teachers' queue (P4.3). */

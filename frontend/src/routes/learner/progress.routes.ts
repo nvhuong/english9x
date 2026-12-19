@@ -4,7 +4,7 @@ import { defineRoutes } from '../../app/routeTypes';
 export default defineRoutes([
   {
     path: 'progress',
-    nav: { labelKey: 'nav.progress', ns: 'progress', order: 16 },
+    nav: { labelKey: 'nav.progress', ns: 'progress', order: 28 },
     lazy: async () => ({ Component: (await import('../../features/progress/ProgressPage')).default }),
   },
 ]);

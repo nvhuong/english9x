@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, EmptyState } from '../../design';
-import { ExamRoom } from './ExamRoom';
+import { Badge, Button, EmptyState } from '../../design';
 import { ExamHttpError, examApi } from './examApi';
+import { examUiMeta } from './examMeta';
+import { ExamRoom } from './ExamRoom';
 import type { ExamAttemptView } from './types';
 import { markFresh, useExamAttempt } from './useExamAttempt';
 
@@ -19,7 +20,6 @@ export function StartExamPage() {
     started.current = true;
     examApi.start(testVersionId).then(
       (v) => {
-        // 201 and 409 (already running) both answer with the attempt; only the page load that really started it skips the resume
         markFresh(v.attemptId);
         navigate(`/exam/attempts/${v.attemptId}`, { replace: true });
       },
@@ -29,26 +29,67 @@ export function StartExamPage() {
   if (error !== null) {
     return (
       <div className="mx-auto max-w-xl p-6">
-        <EmptyState title={error === 403 ? t('start.notEntitled') : error === 404 ? t('start.notFound') : t('start.failed')} description={error === 403 ? t('start.notEntitledHelp') : undefined} />
-        <Link to="/" className="mt-4 inline-block text-primary underline">{t('result.home')}</Link>
+        <EmptyState
+          title={error === 403 ? t('start.notEntitled') : error === 404 ? t('start.notFound') : t('start.failed')}
+          description={error === 403 ? t('start.notEntitledHelp') : undefined}
+        />
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link to="/mock-exams" className="font-bold text-primary underline">
+            ← Trung tâm Phòng thi ảo
+          </Link>
+          <Link to="/" className="text-primary underline">
+            {t('result.home')}
+          </Link>
+        </div>
       </div>
     );
   }
-  return <p role="status" className="p-6 text-muted">{t('start.starting')}</p>;
+  return <p role="status" className="p-8 text-center font-semibold text-muted">{t('start.starting')}</p>;
 }
 
 function Result({ view }: { view: ExamAttemptView }) {
   const { t } = useTranslation('exam');
   const r = view.result;
+  const meta = examUiMeta(view.examCode);
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4 p-6">
-      <h1 className="font-sans text-3xl font-black tracking-tight text-ink sm:text-4xl">{r?.interrupted ? t('result.interruptedTitle') : t('result.title')}</h1>
-      <p data-testid="exam-result" data-status={view.status} data-interrupted={String(Boolean(r?.interrupted))} className="text-ink">
-        {r?.interrupted ? t('result.interrupted') : t('result.submitted')}
-      </p>
-      <p className="text-muted">{t('result.scoreLater')}</p>
-      <Button asChild><Link to={`/results/attempts/${view.attemptId}`}>{t('result.viewResults')}</Link></Button>
-      <Button asChild variant="secondary"><Link to="/">{t('result.home')}</Link></Button>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-12">
+      <div className="rounded-3xl border border-line bg-surface p-8 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Badge tone={r?.interrupted ? 'danger' : 'success'}>
+            {r?.interrupted ? '⚠️ CA THI BỊ GIÁN ĐOẠN' : '✅ BIÊN BẢN NỘP BÀI CHÍNH THỨC'}
+          </Badge>
+          <Badge tone={meta.tone}>
+            <span aria-hidden="true">{meta.icon}</span> {meta.shortLabel}
+          </Badge>
+        </div>
+
+        <h1 className="mt-4 font-sans text-3xl font-black tracking-tight text-ink sm:text-4xl">
+          {r?.interrupted ? t('result.interruptedTitle') : t('result.title')}
+        </h1>
+        {view.title && <p className="mt-1 text-sm font-bold text-primary">{view.title}</p>}
+
+        <p
+          data-testid="exam-result"
+          data-status={view.status}
+          data-interrupted={String(Boolean(r?.interrupted))}
+          className="mt-3 text-base font-medium text-ink"
+        >
+          {r?.interrupted ? t('result.interrupted') : t('result.submitted')}
+        </p>
+        <p className="mt-1 text-sm text-muted">{t('result.scoreLater')}</p>
+
+        <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-6">
+          <Button asChild>
+            <Link to={`/results/attempts/${view.attemptId}`}>{t('result.viewResults')}</Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link to="/mock-exams">Về Trung tâm Phòng thi ảo</Link>
+          </Button>
+          <Button asChild variant="ghost">
+            <Link to="/">{t('result.home')}</Link>
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -58,11 +99,24 @@ export function ExamAttemptPage() {
   const { attemptId = '' } = useParams();
   const { t } = useTranslation('exam');
   const { load, setView, refresh } = useExamAttempt(attemptId);
-  if (load.status === 'loading') return <p role="status" className="p-6 text-muted">{t('loading')}</p>;
-  if (load.status === 'error') return <div className="mx-auto max-w-xl p-6"><EmptyState title={load.code === 404 ? t('start.notFound') : t('start.failed')} /></div>;
+  if (load.status === 'loading') return <p role="status" className="p-8 text-center text-muted">{t('loading')}</p>;
+  if (load.status === 'error') {
+    return (
+      <div className="mx-auto max-w-xl p-6">
+        <EmptyState title={load.code === 404 ? t('start.notFound') : t('start.failed')} />
+      </div>
+    );
+  }
   const view = load.view;
   if (view.status === 'SUBMITTED' || !view.currentSection) return <Result view={view} />;
-  return <ExamRoom key={`${view.attemptId}:${view.currentSection.sectionId}`} view={view} onView={setView} onRefresh={() => void refresh()} />;
+  return (
+    <ExamRoom
+      key={`${view.attemptId}:${view.currentSection.sectionId}`}
+      view={view}
+      onView={setView}
+      onRefresh={() => void refresh()}
+    />
+  );
 }
 
 export default ExamAttemptPage;

@@ -1,0 +1,16 @@
+{
+  "content": {
+    "stem": "What does the woman imply when she says, \"I wouldn't count on the courier arriving before five\"?",
+    "quotedMessage": "I wouldn't count on the courier arriving before five.",
+    "options": [
+      { "key": "A", "text": "one" },
+      { "key": "B", "text": "two" },
+      { "key": "C", "text": "three" },
+      { "key": "D", "text": "four" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["B"]],
+    "transcript": "W: I wouldn't count on the courier arriving before five."
+  }
+}

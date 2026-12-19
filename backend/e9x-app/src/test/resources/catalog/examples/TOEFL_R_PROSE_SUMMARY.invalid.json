@@ -1,0 +1,37 @@
+{
+  "expectedErrorPath": "answerKey.slots[0]",
+  "content": {
+    "introductorySentence": "Thesis.",
+    "stem": "Select THREE.",
+    "selectCount": 3,
+    "options": [
+      {
+        "key": "A",
+        "text": "1"
+      },
+      {
+        "key": "B",
+        "text": "2"
+      },
+      {
+        "key": "C",
+        "text": "3"
+      },
+      {
+        "key": "D",
+        "text": "4"
+      },
+      {
+        "key": "E",
+        "text": "5"
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "A"
+      ]
+    ]
+  }
+}

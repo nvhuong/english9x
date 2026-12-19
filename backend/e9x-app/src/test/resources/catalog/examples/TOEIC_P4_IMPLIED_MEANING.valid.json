@@ -1,0 +1,16 @@
+{
+  "content": {
+    "stem": "What does the speaker imply when saying, \"Our grand-opening banner is already hanging above the entrance\"?",
+    "quotedMessage": "Our grand-opening banner is already hanging above the entrance!",
+    "options": [
+      { "key": "A", "text": "one" },
+      { "key": "B", "text": "two" },
+      { "key": "C", "text": "three" },
+      { "key": "D", "text": "four" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["C"]],
+    "transcript": "Speaker: Our grand-opening banner is already hanging above the entrance!"
+  }
+}

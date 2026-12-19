@@ -1,0 +1,59 @@
+{
+  "code": "APTIS_W_SHORT_TEXT_CHAT",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Aptis ESOL Writing Part 1-3 club chat responses",
+    "type": "object",
+    "properties": {
+      "clubContext": {
+        "title": "Club chat room messages",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "pattern": "\\S"
+      },
+      "prompt": {
+        "title": "Writing task directions",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      },
+      "minWords": {
+        "title": "Minimum word count",
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 1200
+      }
+    },
+    "required": [
+      "clubContext",
+      "prompt",
+      "minWords"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Rubric & model response",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

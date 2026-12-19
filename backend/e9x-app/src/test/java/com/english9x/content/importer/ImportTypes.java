@@ -35,7 +35,8 @@ final class ImportTypes {
             for (Path f : files.filter(p -> p.toString().endsWith(".schema.json")).sorted().toList()) {
                 JsonNode root = JSON.readTree(f.toFile());
                 String code = root.get("code").asText();
-                out.put(code, new QuestionTypeDef(code, code.substring(0, code.indexOf('_')), "S", InteractionKind.SHORT_ANSWER, FACTORY.getSchema(root.get("content")),
+                String exam = code.startsWith("TOEIC_SW_") ? "TOEIC_SW" : code.substring(0, code.indexOf('_'));
+                out.put(code, new QuestionTypeDef(code, exam, "S", InteractionKind.SHORT_ANSWER, FACTORY.getSchema(root.get("content")),
                         FACTORY.getSchema(root.get("answerKey")), Optional.of(code)));
             }
         } catch (IOException e) {

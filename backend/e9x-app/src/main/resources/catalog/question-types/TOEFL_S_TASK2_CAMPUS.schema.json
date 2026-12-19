@@ -1,0 +1,72 @@
+{
+  "code": "TOEFL_S_TASK2_CAMPUS",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TOEFL iBT Speaking Task 2 Integrated Campus Situation",
+    "type": "object",
+    "properties": {
+      "campusAnnouncement": {
+        "title": "University announcement excerpt",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "pattern": "\\S"
+      },
+      "dialogueSummary": {
+        "title": "Student conversation summary",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "pattern": "\\S"
+      },
+      "topic": {
+        "title": "Speaking prompt",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 800,
+        "pattern": "\\S"
+      },
+      "prepareSeconds": {
+        "title": "Preparation time (s)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60
+      },
+      "speakSeconds": {
+        "title": "Speaking time (s)",
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 90
+      }
+    },
+    "required": [
+      "campusAnnouncement",
+      "dialogueSummary",
+      "topic"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Speaking model answer & examiner notes",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

@@ -19,6 +19,11 @@ final class ResultsProblems {
         return of(HttpStatus.CONFLICT, "results-attempt-not-submitted", "Not submitted yet", "The result of an attempt is available after you submit it.");
     }
 
+    static ErrorResponseException aiPackageRequired() {
+        return of(HttpStatus.FORBIDDEN, "ai-package-required", "AI package required",
+                "Bạn cần mua Gói AI (gắn theo tài khoản) để mở khoá chấm AI Writing & Speaking.");
+    }
+
     private static ErrorResponseException of(HttpStatus status, String slug, String title, String detail) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(status, detail);
         p.setType(URI.create("urn:e9x:problem:" + slug));

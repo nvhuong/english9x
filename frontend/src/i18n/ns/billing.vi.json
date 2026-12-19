@@ -1,5 +1,6 @@
 {
   "nav": {
+    "plansAndRules": "Gói cước & Quy tắc khoá",
     "orders": "Đơn hàng",
     "paymentAccount": "Tài khoản nhận tiền",
     "licenses": "Giấy phép suất",
@@ -195,12 +196,17 @@
     "noPlans": "Hiện chưa có gói nào đang bán.",
     "planLegend": "Chọn gói",
     "planDetail": "{{months}} tháng · tối đa {{max}} khoá · {{price}} đ",
+    "allCoursesPlanDetail": "{{months}} tháng · mở khoá toàn bộ khoá học (mọi kỳ thi) · {{price}} đ",
+    "aiPlanDetail": "{{months}} tháng · gắn theo tài khoản (áp dụng toàn bộ khoá học) · {{price}} đ",
     "courseLegend": "Chọn khoá học",
     "courseCount": "Đã chọn {{count}}/{{max}} khoá",
     "submit": "Đặt đơn và thanh toán",
     "unverified": "Hãy xác thực email trước khi mua gói.",
     "signIn": "Hãy đăng nhập để mua gói.",
     "invalid": "Lựa chọn không hợp lệ: kiểm tra số khoá tối đa của gói.",
+    "simultaneousExceeded": "Số khoá học đồng thời vượt quá giới hạn của gói hiện tại. Hãy nâng cấp gói dài hạn hơn (4–6 tháng hoặc 12+ tháng Toàn bộ khoá học).",
+    "noActiveCourseForAi": "Bạn cần có ít nhất 1 khoá học đang còn hạn trước khi đăng ký Gói AI.",
+    "aiMonthsExceeded": "Số tháng AI vượt quá thời gian học còn lại của khoá học dài nhất của bạn.",
     "failed": "Không đặt được đơn. Thử lại sau."
   },
   "mine": {

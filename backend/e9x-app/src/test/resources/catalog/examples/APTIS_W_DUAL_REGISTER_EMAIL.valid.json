@@ -1,0 +1,10 @@
+{
+  "content": {
+    "clubNotice": "Dear Members, Next month our Outdoor Hiking Club fee will increase by 40% and weekend trips will move to Mondays.",
+    "prompt": "Write a well-structured response addressing all parts of the task.",
+    "minWords": 120
+  },
+  "answerKey": {
+    "sampleAnswer": "High-scoring model response demonstrating task achievement, coherence, and lexical precision."
+  }
+}

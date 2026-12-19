@@ -1,0 +1,9 @@
+{
+  "expectedErrorPath": "content.lectureOutline",
+  "content": {
+    "topic": "Using points and examples from the lecture, explain two functions of bioluminescence.",
+    "prepareSeconds": 20,
+    "speakSeconds": 60
+  },
+  "answerKey": {}
+}

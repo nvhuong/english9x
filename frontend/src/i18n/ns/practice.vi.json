@@ -1,0 +1,45 @@
+{
+  "nav": {
+    "practice": "Luyện bài tập",
+    "mockExams": "Phòng thi ảo"
+  },
+  "hero": {
+    "badge": "KHO BÀI TẬP 6 KỲ THI QUỐC TẾ & QUỐC GIA • POSTGRESQL LIVE",
+    "title": "Đấu Trường Bài Tập 6 Kỳ Thi (TOEIC • IELTS • TOEFL • VSTEP • APTIS)",
+    "subtitle": "Trải nghiệm trọn bộ 90 dạng bài chính thức của TOEIC L&R, TOEIC S&W, IELTS, TOEFL iBT, VSTEP B1–C1 và Aptis ESOL trên đủ 12 kiểu tương tác — chấm điểm trực tiếp từ PostgreSQL."
+  },
+  "stats": {
+    "exams": "Hệ thống kỳ thi",
+    "types": "Dạng bài khảo thí",
+    "kinds": "Kiểu tương tác",
+    "exercises": "Bài tập mở trên DB"
+  },
+  "filters": {
+    "exam": "Kỳ thi",
+    "skill": "Kỹ năng",
+    "type": "Chọn dạng bài cụ thể",
+    "allExams": "Tất cả kỳ thi",
+    "allSkills": "Tất cả kỹ năng",
+    "allTypes": "Tất cả dạng bài"
+  },
+  "workspace": {
+    "loading": "Đang tải bài tập trực tiếp từ cơ sở dữ liệu...",
+    "empty": "Chưa có bài tập nào khớp bộ lọc này.",
+    "error": "Không tải được dữ liệu bài tập từ máy chủ.",
+    "check": "Chấm đáp án ngay",
+    "checking": "Đang chấm từ DB...",
+    "retry": "Làm lại câu này",
+    "prev": "← Câu trước",
+    "next": "Câu tiếp theo →",
+    "speakingDraftLabel": "Bản nháp ý tưởng / lời nói tự luyện (tối thiểu 15 từ để đối chiếu bài mẫu Band 8.0+)",
+    "speakingDraftPlaceholder": "Gõ dàn ý hoặc nội dung câu trả lời Speaking của bạn tại đây để mở bài mẫu & tiêu chí chấm...",
+    "correct": "Chính xác! Bạn ghi trọn điểm câu này ✨",
+    "wrong": "Chưa chính xác — xem đáp án & phân tích chi tiết bên dưới",
+    "benchmarkMet": "Đạt độ dài mục tiêu! Đối chiếu bài mẫu Band 8.0+ bên dưới ✨",
+    "benchmarkShort": "Bài viết còn ngắn hơn khuyến nghị — đối chiếu hướng dẫn & bài mẫu bên dưới",
+    "correctAnswer": "Đáp án chuẩn",
+    "explanation": "Giải thích chi tiết",
+    "transcript": "Transcript âm thanh",
+    "sampleAnswer": "Bài mẫu tham khảo (Band 8.0+)"
+  }
+}

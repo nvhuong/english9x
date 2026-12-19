@@ -1,0 +1,13 @@
+{
+  "expectedErrorPath": "content.options",
+  "content": {
+    "stem": "Why did the museum postpone the exhibition?",
+    "options": [
+      { "key": "A", "text": "only one" },
+      { "key": "B", "text": "only two" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["A"]]
+  }
+}

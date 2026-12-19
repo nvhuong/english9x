@@ -1,0 +1,100 @@
+{
+  "code": "IELTS_R_SUMMARY_COMPLETION_FROM_LIST",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "IELTS Reading summary completion from a word list",
+    "type": "object",
+    "properties": {
+      "instruction": {
+        "title": "Summary context & instruction",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 3000,
+        "pattern": "\\S"
+      },
+      "items": {
+        "title": "Summary blanks",
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "title": "Item text",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "choices": {
+        "title": "Word list box (A-H)",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 12,
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "title": "Option key",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,4}$"
+            },
+            "text": {
+              "title": "Option text",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "key",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "instruction",
+      "items",
+      "choices"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Answer slots",
+    "type": "object",
+    "properties": {
+      "slots": {
+        "title": "Accepted key per item/position",
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 8,
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,4}$"
+          }
+        }
+      }
+    },
+    "required": [
+      "slots"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "content": {
+    "topic": "Some students prefer small seminar discussions, while others prefer large recorded lectures.",
+    "questions": [
+      "Which learning format do you prefer, and why?"
+    ],
+    "prepareSeconds": 15,
+    "speakSeconds": 45
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

@@ -4,15 +4,18 @@ import { cn } from '../../design';
 /** Card for the sign-in family of pages: one heading, a short description, the form, links underneath. */
 export function AuthCard({ title, description, children, footer }: { title: string; description?: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <section className="mx-auto w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
-      <div className="mb-3 flex items-center gap-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-black text-on-primary shadow-xs">
+    <section className="bg-genz-hero-card mx-auto w-full max-w-md rounded-3xl border border-line p-6 shadow-hover sm:p-9">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span aria-hidden="true" className="bg-genz-brand flex size-9 items-center justify-center rounded-xl text-sm font-black text-on-primary shadow-pop">
           9x
         </span>
-        <span className="font-sans text-xs font-black uppercase tracking-wider text-primary">English9x</span>
+        <div>
+          <span className="block font-sans text-xs font-black uppercase tracking-wider text-primary">English9x</span>
+          <span className="block text-[11px] font-semibold text-muted">Học nhanh • Lên band chất</span>
+        </div>
       </div>
-      <h1 className="font-sans text-2xl sm:text-3xl font-black tracking-tight text-ink">{title}</h1>
-      {description && <p className="mt-2 text-sm text-muted">{description}</p>}
+      <h1 className="font-sans text-2xl font-black tracking-tight text-ink sm:text-3xl">{title}</h1>
+      {description && <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>}
       <div className="mt-6 flex flex-col gap-4">{children}</div>
       {footer && <div className="mt-6 border-t border-line pt-4 text-sm text-muted">{footer}</div>}
     </section>
@@ -22,7 +25,7 @@ export function AuthCard({ title, description, children, footer }: { title: stri
 /** Announced message for a failure that belongs to the whole form. */
 export function FormAlert({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-md border border-danger bg-danger-bg px-3 py-2 text-sm font-medium text-danger">
+    <p role="alert" className="rounded-2xl border border-danger/40 bg-danger-bg px-4 py-2.5 text-sm font-semibold text-danger">
       {children}
     </p>
   );
@@ -30,7 +33,7 @@ export function FormAlert({ children }: { children: ReactNode }) {
 
 export function FormNotice({ children, tone = 'success' }: { children: ReactNode; tone?: 'success' | 'info' }) {
   return (
-    <p role="status" className={cn('rounded-md border px-3 py-2 text-sm', tone === 'success' ? 'border-success bg-success-bg text-ink' : 'border-line bg-sunken text-ink')}>
+    <p role="status" className={cn('rounded-2xl border px-4 py-2.5 text-sm font-medium', tone === 'success' ? 'border-success/40 bg-success-bg text-success' : 'border-line bg-sunken text-ink')}>
       {children}
     </p>
   );
@@ -55,10 +58,10 @@ export const CheckboxField = forwardRef<HTMLInputElement, CheckboxProps>(functio
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
-          className="mt-1 size-5 shrink-0 accent-primary"
+          className="mt-1 size-5 shrink-0 cursor-pointer accent-primary"
           {...rest}
         />
-        <label htmlFor={inputId} className="text-sm text-ink">
+        <label htmlFor={inputId} className="cursor-pointer text-sm leading-relaxed text-ink">
           {label}
         </label>
       </div>

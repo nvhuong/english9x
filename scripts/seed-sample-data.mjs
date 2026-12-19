@@ -95,25 +95,31 @@ async function main() {
 
   // 2.1 SYS_ADMIN
   const admin = await getOrCreateLearner('admin@english9x.vn', 'Quản trị viên Hệ thống');
-  await post('staff-grant', { userId: admin.userId, role: 'SYS_ADMIN' });
+  if (!admin.existing) await post('staff-grant', { userId: admin.userId, role: 'SYS_ADMIN' });
   console.log(`✔ [SYS_ADMIN]  ${admin.email} (Quyền Quản trị viên tối cao)`);
 
   // 2.2 AUTHOR (TOEIC & IELTS)
   const author = await getOrCreateLearner('author@english9x.vn', 'Nguyễn Tác Giả (CMS)');
-  await post('staff-grant', { userId: author.userId, role: 'AUTHOR', examCode: 'TOEIC' });
-  await post('staff-grant', { userId: author.userId, role: 'AUTHOR', examCode: 'IELTS' });
+  if (!author.existing) {
+    await post('staff-grant', { userId: author.userId, role: 'AUTHOR', examCode: 'TOEIC' });
+    await post('staff-grant', { userId: author.userId, role: 'AUTHOR', examCode: 'IELTS' });
+  }
   console.log(`✔ [AUTHOR]     ${author.email} (Soạn đề thi TOEIC & IELTS)`);
 
   // 2.3 REVIEWER (TOEIC & IELTS)
   const reviewer = await getOrCreateLearner('reviewer@english9x.vn', 'Trần Kiểm Duyệt');
-  await post('staff-grant', { userId: reviewer.userId, role: 'REVIEWER', examCode: 'TOEIC' });
-  await post('staff-grant', { userId: reviewer.userId, role: 'REVIEWER', examCode: 'IELTS' });
+  if (!reviewer.existing) {
+    await post('staff-grant', { userId: reviewer.userId, role: 'REVIEWER', examCode: 'TOEIC' });
+    await post('staff-grant', { userId: reviewer.userId, role: 'REVIEWER', examCode: 'IELTS' });
+  }
   console.log(`✔ [REVIEWER]   ${reviewer.email} (Kiểm duyệt đề thi TOEIC & IELTS)`);
 
   // 2.4 TEACHER (TOEIC & IELTS)
   const teacher = await getOrCreateLearner('teacher@english9x.vn', 'Lê Giảng Viên');
-  await post('staff-grant', { userId: teacher.userId, role: 'TEACHER', examCode: 'TOEIC' });
-  await post('staff-grant', { userId: teacher.userId, role: 'TEACHER', examCode: 'IELTS' });
+  if (!teacher.existing) {
+    await post('staff-grant', { userId: teacher.userId, role: 'TEACHER', examCode: 'TOEIC' });
+    await post('staff-grant', { userId: teacher.userId, role: 'TEACHER', examCode: 'IELTS' });
+  }
   console.log(`✔ [TEACHER]    ${teacher.email} (Chấm điểm Writing/Speaking)`);
 
   // 2.5 LEARNER
@@ -127,41 +133,38 @@ async function main() {
 
   // Tạo nhân sự của Trung tâm VinaStar
   const orgAdmin = await getOrCreateLearner('admin@vinastar.edu.vn', 'Quản trị Trung tâm VinaStar');
-  await post('membership', {
-    orgId: org.orgId,
-    userId: orgAdmin.userId,
-    roles: [{ role: 'ORG_ADMIN', examCode: null }],
-  });
+  if (!orgAdmin.existing) {
+    await post('membership', {
+      orgId: org.orgId,
+      userId: orgAdmin.userId,
+      roles: [{ role: 'ORG_ADMIN', examCode: null }],
+    });
+  }
   console.log(`  └─ [ORG_ADMIN] ${orgAdmin.email}`);
 
   const orgTeacher = await getOrCreateLearner('teacher@vinastar.edu.vn', 'Cô Mai VinaStar');
-  await post('membership', {
-    orgId: org.orgId,
-    userId: orgTeacher.userId,
-    roles: [{ role: 'TEACHER', examCode: 'TOEIC' }],
-  });
+  if (!orgTeacher.existing) {
+    await post('membership', {
+      orgId: org.orgId,
+      userId: orgTeacher.userId,
+      roles: [{ role: 'TEACHER', examCode: 'TOEIC' }],
+    });
+  }
   console.log(`  └─ [TEACHER]   ${orgTeacher.email} (Giáo viên TOEIC)`);
 
   const orgStudent = await getOrCreateLearner('student@vinastar.edu.vn', 'Học viên VinaStar');
-  await post('membership', {
-    orgId: org.orgId,
-    userId: orgStudent.userId,
-    roles: [{ role: 'LEARNER', examCode: null }],
-  });
+  if (!orgStudent.existing) {
+    await post('membership', {
+      orgId: org.orgId,
+      userId: orgStudent.userId,
+      roles: [{ role: 'LEARNER', examCode: null }],
+    });
+  }
   console.log(`  └─ [LEARNER]   ${orgStudent.email}`);
 
-  // 4. Tạo Khóa học & Cấp quyền học (Courses & Entitlements)
-  console.log(`\n--- [3/4] Tạo Khóa học & Cấp quyền học ---`);
-  const toeicCourse = await post('billing/course', { examCode: 'TOEIC' });
-  console.log(`✔ [KHÓA HỌC]   TOEIC Course (Mã: ${toeicCourse.code})`);
-
-  const ieltsCourse = await post('billing/course', { examCode: 'IELTS' });
-  console.log(`✔ [KHÓA HỌC]   IELTS Course (Mã: ${ieltsCourse.code})`);
-
-  // Cấp quyền học cho tài khoản hocvien@english9x.vn (60 ngày)
-  await post('billing/entitlement', { userId: learner.userId, courseId: toeicCourse.courseId, endsInDays: 60 });
-  await post('billing/entitlement', { userId: learner.userId, courseId: ieltsCourse.courseId, endsInDays: 60 });
-  console.log(`✔ [QUYỀN HỌC]  Đã cấp quyền học 60 ngày cho ${learner.email} trên cả 2 khóa học!`);
+  // 4. Khóa học chi tiết (TOE650, TOE850, IEL600, IEL700) & Quyền học sẽ được nạp bởi seed-sample-full.sql
+  console.log(`\n--- [3/4] Tài khoản & Tổ chức B2B đã sẵn sàng cho khóa học mẫu ---`);
+  console.log(`✔ [HỌC VIÊN]   ${learner.email} (ID: ${learner.userId})`);
 
   // 5. Bảng tổng hợp tài khoản mẫu
   console.log(`\n======================================================`);

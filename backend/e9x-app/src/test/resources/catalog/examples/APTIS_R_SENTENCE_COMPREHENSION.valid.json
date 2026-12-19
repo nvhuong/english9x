@@ -1,0 +1,27 @@
+{
+  "content": {
+    "gapNumber": 1,
+    "stem": "Hi Sara, Could you please [1] the meeting room before our clients arrive at ten?",
+    "options": [
+      {
+        "key": "A",
+        "text": "book"
+      },
+      {
+        "key": "B",
+        "text": "drive"
+      },
+      {
+        "key": "C",
+        "text": "wear"
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "A"
+      ]
+    ]
+  }
+}

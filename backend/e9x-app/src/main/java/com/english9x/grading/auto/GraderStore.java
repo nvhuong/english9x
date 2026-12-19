@@ -126,6 +126,23 @@ class GraderStore {
                 a.id(), a.userId(), a.orgId(), r.skill(), r.raw(), r.rawMax(), r.scaled(), r.scoreTableVersionId());
     }
 
+    /** Published EXAM-scope aggregate function version (OVERALL / TOTAL) readable directly by e9x_grader. */
+    Optional<UUID> aggregateTableVersion(JdbcTemplate j, String examCode, String aggSkill) {
+        return j.query("""
+                select v.id
+                  from score_tables t
+                  join score_table_versions v on v.score_table_id = t.id
+                 where t.scope = 'EXAM'
+                   and t.owner_org_id is null
+                   and t.exam_code = ?
+                   and t.skill = ?
+                   and t.function <> 'TABLE'
+                   and v.status = 'PUBLISHED'
+                 order by v.version_no desc, v.id
+                 limit 1
+                """, (rs, n) -> rs.getObject(1, UUID.class), examCode, aggSkill).stream().findFirst();
+    }
+
     void insertStat(JdbcTemplate j, Attempt a, Stat t) {
         j.update("insert into item_type_stats(attempt_id, question_version_id, user_id, owner_org_id, exam_code, type_code, skill, earned, max_points, correct) "
                         + "values (?,?,?,?,?,?,?,?,?,?) on conflict (attempt_id, question_version_id) do nothing",

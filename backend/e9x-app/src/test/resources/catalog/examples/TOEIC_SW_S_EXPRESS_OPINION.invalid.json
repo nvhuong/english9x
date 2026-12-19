@@ -1,0 +1,12 @@
+{
+  "expectedErrorPath": "content.topic",
+  "content": {
+    "bulletPoints": [
+      "employee focus and retention",
+      "customer support coverage"
+    ],
+    "prepareSeconds": 45,
+    "speakSeconds": 60
+  },
+  "answerKey": {}
+}

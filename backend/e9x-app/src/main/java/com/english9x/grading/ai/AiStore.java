@@ -16,15 +16,13 @@ import org.springframework.stereotype.Component;
 
 /**
  * The SQL of AI grading, all of it on the grader's connection inside a transaction of {@code GraderDatabase} (role {@code e9x_grader}, the attempt's person and
- * organisation in the session). That is also how the PUBLISHED grading skill is read: the learner's own role has no policy on skills (P2.1-fix1 M3), the grader has
- * the PUBLISHED rows of English9x and of the organisation bound in {@code app.org_id}.
+ * organisation in the session).
  */
 @Component
 public class AiStore {
 
     public record Attempt(UUID id, UUID userId, UUID orgId, UUID testVersionId, String examCode, Instant submittedAt) {}
 
-    /** One question of the attempt's test, with what the learner gave. {@code recordingPath} is the staged key of a Speaking recording (null = none). */
     public record Item(UUID questionId, String sectionCode, UUID versionId, String typeCode, JsonNode content, double points, JsonNode answer, String recordingPath, String recordingMime) {}
 
     public record Skill(UUID versionId, String rubric, JsonNode criteria, String promptTemplate, JsonNode samples, JsonNode resultSchema) {}
@@ -51,7 +49,15 @@ public class AiStore {
         return out;
     }
 
-    /** Every question of the attempt's test (membership is the test version's, as in the automatic scoring), with the answer and the recording the learner gave. */
+    /** True when the user holds an active user-scoped AI package either when the attempt was submitted OR right now (retroactive unlock). */
+    public boolean hasActiveAi(JdbcTemplate j, UUID userId, Instant submittedAt, Instant now) {
+        Timestamp tSub = Timestamp.from(submittedAt);
+        Timestamp tNow = Timestamp.from(now);
+        return Boolean.TRUE.equals(j.queryForObject(
+                "select exists (select 1 from ai_entitlements where user_id = ? and ((valid_from <= ? and ? < valid_until) or (valid_from <= ? and ? < valid_until)))",
+                Boolean.class, userId, tSub, tSub, tNow, tNow));
+    }
+
     public List<Item> items(JdbcTemplate j, UUID attemptId, UUID testVersionId) {
         return j.query("""
                 select m.section_code, m.question_version_id, v.type_code, v.content::text as c, v.points,
@@ -88,7 +94,6 @@ public class AiStore {
         return rec.isEmpty() ? i : new Item(i.questionId(), i.sectionCode(), i.versionId(), i.typeCode(), i.content(), i.points(), i.answer(), rec.get(0)[0], rec.get(0)[1]);
     }
 
-    /** The PUBLISHED skill of the question type the grader may read: the bound organisation's own when it has one, else English9x's; the newest version. */
     public Optional<Skill> skill(JdbcTemplate j, String questionTypeCode) {
         return j.query("""
                 select v.id, v.rubric, v.criteria::text as criteria, v.prompt_template, v.samples::text as samples, v.result_schema::text as result_schema
@@ -99,7 +104,6 @@ public class AiStore {
                 tree(rs.getString("samples")), tree(rs.getString("result_schema"))), questionTypeCode).stream().findFirst();
     }
 
-    /** question id to band of the evaluations already stored. */
     public Map<UUID, Double> evaluated(JdbcTemplate j, UUID attemptId) {
         Map<UUID, Double> out = new LinkedHashMap<>();
         j.query("select question_id, band from ai_evaluations where attempt_id = ?", rs -> {
@@ -123,27 +127,34 @@ public class AiStore {
         return j.queryForList("select state from ai_gradings where attempt_id = ?", String.class, attemptId).stream().findFirst();
     }
 
-    /** DONE, also over an earlier AI_FAILED (a late run, a re-run). */
+    /** DONE, also over an earlier AI_FAILED or AI_LOCKED (once the user activates an AI package). */
     void markDone(JdbcTemplate j, Attempt a) {
         j.update("insert into ai_gradings(attempt_id, user_id, owner_org_id, state) values (?,?,?, 'DONE') "
-                + "on conflict (attempt_id) do update set state = 'DONE', error = null, updated_at = now() where ai_gradings.state = 'AI_FAILED'", a.id(), a.userId(), a.orgId());
+                + "on conflict (attempt_id) do update set state = 'DONE', error = null, updated_at = now() where ai_gradings.state in ('AI_FAILED', 'AI_LOCKED')",
+                a.id(), a.userId(), a.orgId());
     }
 
-    /** Records AI_FAILED unless the attempt already has a state. @return true when this call recorded it */
-    boolean markFailed(JdbcTemplate j, Attempt a, String error) {
-        return j.update("insert into ai_gradings(attempt_id, user_id, owner_org_id, state, error) values (?,?,?, 'AI_FAILED', ?) on conflict (attempt_id) do nothing",
-                a.id(), a.userId(), a.orgId(), error == null ? null : error.substring(0, Math.min(error.length(), 1000))) == 1;
-    }
-
-    boolean routeToTeachers(JdbcTemplate j, Attempt a) {
-        return j.update("insert into ai_gradings(attempt_id, user_id, owner_org_id, state) values (?,?,?, 'TEACHER_QUEUE') on conflict (attempt_id) do nothing",
+    boolean markLocked(JdbcTemplate j, Attempt a) {
+        return j.update("insert into ai_gradings(attempt_id, user_id, owner_org_id, state) values (?,?,?, 'AI_LOCKED') on conflict (attempt_id) do nothing",
                 a.id(), a.userId(), a.orgId()) == 1;
     }
 
-    /** Counted under the bound organisation's RLS: the limit is effectively per user per organisation (acceptable for an emergency switch). */
-    /** Attempts of the person that the AI took (or tried) since {@code since}, in this context. */
+    boolean markFailed(JdbcTemplate j, Attempt a, String error) {
+        String trimmed = error == null ? null : error.substring(0, Math.min(error.length(), 1000));
+        return j.update("insert into ai_gradings(attempt_id, user_id, owner_org_id, state, error) values (?,?,?, 'AI_FAILED', ?) "
+                + "on conflict (attempt_id) do update set state = 'AI_FAILED', error = excluded.error, updated_at = now() where ai_gradings.state = 'AI_LOCKED'",
+                a.id(), a.userId(), a.orgId(), trimmed) == 1;
+    }
+
+    boolean routeToTeachers(JdbcTemplate j, Attempt a) {
+        return j.update("insert into ai_gradings(attempt_id, user_id, owner_org_id, state) values (?,?,?, 'TEACHER_QUEUE') "
+                + "on conflict (attempt_id) do update set state = 'TEACHER_QUEUE', updated_at = now() where ai_gradings.state = 'AI_LOCKED'",
+                a.id(), a.userId(), a.orgId()) == 1;
+    }
+
     int aiAttemptsSince(JdbcTemplate j, UUID userId, Instant since) {
-        Integer n = j.queryForObject("select count(*) from ai_gradings where user_id = ? and state <> 'TEACHER_QUEUE' and created_at >= ?", Integer.class, userId, Timestamp.from(since));
+        Integer n = j.queryForObject("select count(*) from ai_gradings where user_id = ? and state not in ('TEACHER_QUEUE', 'AI_LOCKED') and created_at >= ?",
+                Integer.class, userId, Timestamp.from(since));
         return n == null ? 0 : n;
     }
 

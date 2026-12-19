@@ -41,25 +41,25 @@ export function Select({ label, options, placeholder, error, className, ...rest 
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
           className={cn(
-            'inline-flex min-h-10 items-center justify-between gap-2 rounded-md border bg-surface px-3 text-base text-ink',
-            error ? 'border-danger' : 'border-edge',
+            'inline-flex min-h-11 items-center justify-between gap-2 rounded-xl border bg-surface px-3.5 text-base text-ink shadow-xs transition-colors',
+            error ? 'border-danger' : 'border-edge hover:border-primary',
             'data-[placeholder]:text-muted disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >
           <RadixSelect.Value placeholder={placeholder ?? t('common.selectPlaceholder')}>
             {selected?.label}
           </RadixSelect.Value>
-          <RadixSelect.Icon aria-hidden="true">▾</RadixSelect.Icon>
+          <RadixSelect.Icon aria-hidden="true" className="text-muted">▾</RadixSelect.Icon>
         </RadixSelect.Trigger>
         <RadixSelect.Portal>
-          <RadixSelect.Content position="popper" sideOffset={4} className="z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-edge bg-surface text-ink shadow-card">
-            <RadixSelect.Viewport className="max-h-[min(24rem,var(--radix-select-content-available-height))] p-1">
+          <RadixSelect.Content position="popper" sideOffset={6} className="z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-hover">
+            <RadixSelect.Viewport className="max-h-[min(24rem,var(--radix-select-content-available-height))] p-1.5">
               {options.map((o) => (
                 <RadixSelect.Item
                   key={o.value}
                   value={o.value}
                   disabled={o.disabled}
-                  className="flex min-h-9 cursor-pointer items-center rounded-sm px-3 text-base data-[disabled]:opacity-50 data-[highlighted]:bg-primary data-[highlighted]:text-on-primary"
+                  className="flex min-h-9 cursor-pointer items-center rounded-lg px-3 text-sm font-medium data-[disabled]:opacity-50 data-[highlighted]:bg-primary data-[highlighted]:text-on-primary"
                 >
                   <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
                 </RadixSelect.Item>

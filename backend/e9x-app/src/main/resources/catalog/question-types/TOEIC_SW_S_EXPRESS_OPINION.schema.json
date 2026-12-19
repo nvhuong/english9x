@@ -1,0 +1,70 @@
+{
+  "code": "TOEIC_SW_S_EXPRESS_OPINION",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TOEIC Speaking Q11 Express an Opinion",
+    "type": "object",
+    "properties": {
+      "topic": {
+        "title": "Opinion question",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 800,
+        "pattern": "\\S"
+      },
+      "bulletPoints": {
+        "title": "Suggested angles",
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 4,
+        "items": {
+          "title": "Entry",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "pattern": "\\S"
+        }
+      },
+      "prepareSeconds": {
+        "title": "Preparation time (s)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120
+      },
+      "speakSeconds": {
+        "title": "Speaking time (s)",
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 120
+      }
+    },
+    "required": [
+      "topic",
+      "bulletPoints"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Speaking model answer & examiner notes",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

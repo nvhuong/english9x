@@ -1,0 +1,15 @@
+{
+  "expectedErrorPath": "content.targetSentence",
+  "content": {
+    "stem": "In which position does the sentence belong?",
+    "options": [
+      { "key": "A", "text": "[1]" },
+      { "key": "B", "text": "[2]" },
+      { "key": "C", "text": "[3]" },
+      { "key": "D", "text": "[4]" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["C"]]
+  }
+}

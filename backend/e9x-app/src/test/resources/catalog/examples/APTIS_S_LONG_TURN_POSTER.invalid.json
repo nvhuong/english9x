@@ -1,0 +1,9 @@
+{
+  "expectedErrorPath": "content.bulletPoints",
+  "content": {
+    "topic": "Overcoming an Academic or Creative Challenge",
+    "prepareSeconds": 60,
+    "speakSeconds": 120
+  },
+  "answerKey": {}
+}

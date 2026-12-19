@@ -4,7 +4,6 @@ import { defineRoutes } from '../../app/routeTypes';
 export default defineRoutes([
   {
     path: 'preferences',
-    nav: { labelKey: 'preferences.title', order: 900 },
     lazy: async () => ({ Component: (await import('../../app/pages/PreferencesPage')).default }),
   },
 ]);

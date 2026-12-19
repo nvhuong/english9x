@@ -15,20 +15,20 @@ export interface TableProps extends HTMLAttributes<HTMLTableElement> {
 export function Table({ caption, captionHidden, dense, className, children, ...rest }: TableProps) {
   return (
     // The scroll region is focusable on purpose (axe: scrollable-region-focusable).
-    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-md border border-line bg-surface">
+    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
       <table data-dense={dense || undefined} className={cn('w-full border-collapse text-left text-ink', dense ? 'text-sm' : 'text-base', className)} {...rest}>
-        <caption className={captionHidden ? 'sr-only' : 'px-4 py-3 text-left font-sans text-lg font-bold'}>{caption}</caption>
+        <caption className={captionHidden ? 'sr-only' : 'px-5 py-3.5 text-left font-sans text-lg font-extrabold tracking-tight'}>{caption}</caption>
         {children}
       </table>
     </div>
   );
 }
 
-export const TableHead = ({ className, ...p }: HTMLAttributes<HTMLTableSectionElement>) => <thead className={cn('bg-sunken', className)} {...p} />;
+export const TableHead = ({ className, ...p }: HTMLAttributes<HTMLTableSectionElement>) => <thead className={cn('bg-sunken/80 text-xs uppercase tracking-wider text-muted', className)} {...p} />;
 export const TableBody = (p: HTMLAttributes<HTMLTableSectionElement>) => <tbody {...p} />;
-export const TableRow = ({ className, ...p }: HTMLAttributes<HTMLTableRowElement>) => <tr className={cn('border-t border-line', className)} {...p} />;
+export const TableRow = ({ className, ...p }: HTMLAttributes<HTMLTableRowElement>) => <tr className={cn('border-t border-line transition-colors hover:bg-sunken/40', className)} {...p} />;
 export const TableCell = ({ className, ...p }: TdHTMLAttributes<HTMLTableCellElement>) => (
-  <td className={cn('px-4 py-2 align-top [table[data-dense]_&]:py-1', className)} {...p} />
+  <td className={cn('px-4 py-3 align-top [table[data-dense]_&]:py-1.5', className)} {...p} />
 );
 
 export type SortDirection = 'ascending' | 'descending';

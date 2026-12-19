@@ -3,6 +3,12 @@ import { defineRoutes } from '../../app/routeTypes';
 /** SYS_ADMIN: the queue of orders to confirm or reject, and the account that receives the money (F40). The server checks the role again. */
 export default defineRoutes([
   {
+    path: 'plans',
+    role: 'SYS_ADMIN',
+    nav: { labelKey: 'nav.plansAndRules', ns: 'billing', order: 59 },
+    lazy: async () => ({ Component: (await import('../../features/admin/PlansAndRulesPage')).default }),
+  },
+  {
     path: 'orders',
     role: 'SYS_ADMIN',
     nav: { labelKey: 'nav.orders', ns: 'billing', order: 60 },

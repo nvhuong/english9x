@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={it.id}
             duration={it.tone === 'danger' ? Infinity : 6000}
             onOpenChange={(open) => !open && setItems((cur) => cur.filter((x) => x.id !== it.id))}
-            className={cn('flex items-start gap-3 rounded-md border p-4 shadow-card', tones[it.tone ?? 'info'])}
+            className={cn('flex items-start gap-3 rounded-2xl border p-4 shadow-hover', tones[it.tone ?? 'info'])}
           >
             <div className="flex-1">
               <RadixToast.Title className="font-semibold">{it.title}</RadixToast.Title>

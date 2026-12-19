@@ -44,8 +44,8 @@ class TemplateGeneratorTest {
     }
 
     @Test
-    void thereAreThirtyOneTypes() {
-        assertEquals(31, types.size());
+    void thereAreNinetyTypes() {
+        assertEquals(90, types.size());
     }
 
     @Test

@@ -73,8 +73,8 @@ export function QuestionNavigator({ questions, currentId, onSelect, columns = 10
               onKeyDown={(e) => onKeyDown(e, i)}
               onClick={() => onSelect(q.id)}
               className={cn(
-                'relative size-10 rounded-sm border-2 text-sm font-bold tabular-nums',
-                q.answered ? 'border-primary bg-primary text-on-primary' : 'border-edge bg-surface text-ink',
+                'relative size-10 cursor-pointer rounded-xl border-2 text-sm font-bold tabular-nums transition-all',
+                q.answered ? 'border-primary bg-primary text-on-primary shadow-xs' : 'border-edge bg-surface text-ink hover:border-primary hover:bg-sunken',
                 isCurrent && 'ring-2 ring-focus ring-offset-2 ring-offset-paper',
               )}
             >

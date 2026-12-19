@@ -1,0 +1,15 @@
+{
+  "expectedErrorPath": "content.stem",
+  "content": {
+    "gapNumber": 134,
+    "options": [
+      { "key": "A", "text": "one" },
+      { "key": "B", "text": "two" },
+      { "key": "C", "text": "three" },
+      { "key": "D", "text": "four" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["A"]]
+  }
+}

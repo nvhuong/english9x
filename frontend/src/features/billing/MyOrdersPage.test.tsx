@@ -26,6 +26,7 @@ describe('MyOrdersPage', () => {
     stubApi({
       'GET /api/orders': () => json(200, [o('AAA111', 'PENDING_PAYMENT'), o('BBB222', 'CONFIRMED')]),
       'GET /api/me/entitlements': () => json(200, [{ id: 'e1', courseCode: 'IELTS1', active: false, source: 'ORDER', courseId: 'c', validFrom: '2026-01-01T00:00:00Z', validUntil: '2026-04-01T00:00:00Z' }]),
+      'GET /api/me/ai-entitlement': () => json(200, { active: true, validFrom: '2026-11-01T00:00:00Z', validUntil: '2027-02-01T00:00:00Z', daysLeft: 80, totalPurchases: 1 }),
     });
     renderAt('/orders', '/orders', <MyOrdersPage />);
     const rows = await screen.findAllByTestId('my-order');
@@ -36,7 +37,11 @@ describe('MyOrdersPage', () => {
   });
 
   it('says so when there are no orders', async () => {
-    stubApi({ 'GET /api/orders': () => json(200, []), 'GET /api/me/entitlements': () => json(200, []) });
+    stubApi({
+      'GET /api/orders': () => json(200, []),
+      'GET /api/me/entitlements': () => json(200, []),
+      'GET /api/me/ai-entitlement': () => json(200, { active: false, validFrom: null, validUntil: null, daysLeft: 0, totalPurchases: 0 }),
+    });
     renderAt('/orders', '/orders', <MyOrdersPage />);
     expect(await screen.findByText('Bạn chưa có đơn nào')).toBeInTheDocument();
   });

@@ -1,0 +1,11 @@
+{
+  "content": {
+    "readingPassage": "The reading claims three advantages of vertical farms.",
+    "lecturePoints": "The professor challenges each claim regarding energy costs and pollination.",
+    "prompt": "Write a well-structured response addressing all parts of the task.",
+    "minWords": 150
+  },
+  "answerKey": {
+    "sampleAnswer": "High-scoring model response demonstrating task achievement, coherence, and lexical precision."
+  }
+}

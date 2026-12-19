@@ -36,9 +36,18 @@ final class LearningDtos {
 
     record AttemptRequest(List<Answered> answers) {}
 
+    @Schema(name = "ChapterTestReviewItem")
+    record ChapterTestReviewItem(
+            UUID questionVersionId,
+            boolean correct,
+            String correctAnswer,
+            @Schema(nullable = true) String explanation,
+            @Schema(nullable = true) String transcript) {}
+
     @Schema(name = "ChapterTestResult")
     record AttemptResult(int attemptNo, double score, double raw, double rawMax, boolean passed, double bestScore, int attemptsUsed,
-                         @Schema(nullable = true, description = "null = unlimited") Integer attemptsLeft) {}
+                         @Schema(nullable = true, description = "null = unlimited") Integer attemptsLeft,
+                         List<ChapterTestReviewItem> review) {}
 
     record HeartbeatRequest(UUID courseId, UUID lessonId, @Schema(nullable = true, description = "IANA zone of the browser; the days of the streak are cut in it") String timeZone) {}
 
@@ -46,11 +55,49 @@ final class LearningDtos {
     record HeartbeatResult(int todaySeconds, int streakDays) {}
 
     @Schema(name = "MapLesson")
-    record MapLesson(UUID id, String kind, String title, boolean completed, @Schema(nullable = true) Double bestScore, boolean locked) {}
+    record MapLesson(UUID id, @Schema(nullable = true, description = "Target content version id (testVersionId for MOCK_TEST)") UUID refId, String kind, String title, boolean completed, @Schema(nullable = true) Double bestScore, boolean locked) {}
 
     @Schema(name = "MapChapter")
     record MapChapter(String title, double passThreshold, List<MapLesson> lessons) {}
 
     @Schema(name = "ChapterMapView")
     record ChapterMapView(UUID courseId, String title, String unlockRule, int streakDays, int todayMinutes, List<MapChapter> chapters) {}
+
+    @Schema(name = "NextStudyAction")
+    record NextStudyAction(
+            UUID courseId,
+            String courseCode,
+            String courseTitle,
+            String examCode,
+            UUID itemId,
+            @Schema(nullable = true) UUID refId,
+            String kind,
+            String itemTitle,
+            String chapterTitle) {}
+
+    @Schema(name = "OverviewCourse")
+    record OverviewCourse(
+            UUID courseId,
+            String courseCode,
+            String title,
+            String examCode,
+            java.time.Instant validUntil,
+            int daysLeft,
+            int remainingMonths,
+            int completedItems,
+            int totalItems,
+            int progressPercent,
+            @Schema(nullable = true) UUID nextItemId,
+            @Schema(nullable = true) UUID nextItemRefId,
+            @Schema(nullable = true) String nextItemKind,
+            @Schema(nullable = true) String nextItemTitle) {}
+
+    @Schema(name = "LearnerOverviewView")
+    record LearnerOverviewView(
+            int streakDays,
+            int todayMinutes,
+            boolean hasClassroom,
+            @Schema(nullable = true) String pendingOrderCode,
+            @Schema(nullable = true) NextStudyAction nextAction,
+            List<OverviewCourse> courses) {}
 }

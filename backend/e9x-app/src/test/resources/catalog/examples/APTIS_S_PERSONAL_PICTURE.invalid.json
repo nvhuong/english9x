@@ -1,0 +1,12 @@
+{
+  "expectedErrorPath": "content.imageMediaId",
+  "content": {
+    "topic": "Teamwork in Modern Workspaces",
+    "questions": [
+      "Describe this photograph.",
+      "Tell me about a time you collaborated on a challenging team project.",
+      "Why do many people enjoy working in shared studios rather than alone?"
+    ]
+  },
+  "answerKey": {}
+}

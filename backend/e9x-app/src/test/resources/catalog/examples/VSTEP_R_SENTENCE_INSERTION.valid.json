@@ -1,0 +1,31 @@
+{
+  "content": {
+    "targetSentence": "Consequently, coastal mangroves act as a natural buffer against storm surges.",
+    "stem": "Choose the best answer based on the passage.",
+    "options": [
+      {
+        "key": "A",
+        "text": "Option A"
+      },
+      {
+        "key": "B",
+        "text": "Option B"
+      },
+      {
+        "key": "C",
+        "text": "Option C"
+      },
+      {
+        "key": "D",
+        "text": "Option D"
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "B"
+      ]
+    ]
+  }
+}

@@ -69,7 +69,14 @@ describe('QuestionInput: the answer shapes the scorer reads', () => {
   });
   it('knows the interaction kind of every type code and guesses an unknown one from its content', () => {
     expect(kindOfQuestion('TOEIC_P6_TEXT_COMPLETION', {})).toBe('GAP_SELECT');
+    expect(kindOfQuestion('TOEIC_P6_SENTENCE_INSERTION', {})).toBe('GAP_SELECT');
+    expect(kindOfQuestion('TOEIC_P7_SENTENCE_INSERTION', {})).toBe('MCQ_SINGLE');
+    expect(kindOfQuestion('TOEIC_P7_TEXT_MESSAGE_CHAIN', {})).toBe('MCQ_SINGLE');
+    expect(kindOfQuestion('IELTS_L_MULTIPLE_CHOICE_SINGLE', {})).toBe('MCQ_SINGLE');
+    expect(kindOfQuestion('IELTS_R_MULTIPLE_CHOICE_SINGLE', {})).toBe('MCQ_SINGLE');
+    expect(kindOfQuestion('IELTS_R_FLOW_CHART_ORDERING', {})).toBe('ORDERING');
     expect(kindOfQuestion('IELTS_R_IDENTIFYING_WRITERS_VIEWS', {})).toBe('YES_NO_NG');
     expect(kindOfQuestion('NEW_TYPE', { items: [], choices: [] })).toBe('MATCHING');
+    expect(kindOfQuestion('NEW_ORDER_TYPE', { items: [] })).toBe('ORDERING');
   });
 });

@@ -1,0 +1,15 @@
+{
+  "content": {
+    "quotedMessage": "Minh Tran (10:17 A.M.): \"I'm on it right now.\"",
+    "stem": "At 10:17 A.M., what does Mr. Tran most likely mean when he writes, \"I'm on it right now\"?",
+    "options": [
+      { "key": "A", "text": "He is boarding the shuttle bus." },
+      { "key": "B", "text": "He is immediately handling the slide revision." },
+      { "key": "C", "text": "He has already signed the lease." },
+      { "key": "D", "text": "He is standing on the stage." }
+    ]
+  },
+  "answerKey": {
+    "slots": [["B"]]
+  }
+}

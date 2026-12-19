@@ -1,0 +1,15 @@
+{
+  "content": {
+    "gapNumber": 134,
+    "stem": "Our support team monitors the portal around the clock. — [134] — You will receive a confirmation code within five minutes.",
+    "options": [
+      { "key": "A", "text": "Simply submit a ticket through your account dashboard." },
+      { "key": "B", "text": "The office was renovated last autumn." },
+      { "key": "C", "text": "Several applicants attended the morning orientation." },
+      { "key": "D", "text": "Printed brochures are stored in the basement." }
+    ]
+  },
+  "answerKey": {
+    "slots": [["A"]]
+  }
+}

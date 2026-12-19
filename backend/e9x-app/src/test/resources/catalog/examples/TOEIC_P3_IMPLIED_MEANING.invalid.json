@@ -1,0 +1,13 @@
+{
+  "expectedErrorPath": "content.options",
+  "content": {
+    "stem": "What does the woman imply?",
+    "options": [
+      { "key": "A", "text": "one" },
+      { "key": "B", "text": "two" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["A"]]
+  }
+}

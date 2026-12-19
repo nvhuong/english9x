@@ -177,6 +177,14 @@ class AiGradeJobIT extends ExamIT {
     }
 
     private UUID submitted(Fx fx, UUID learner, UUID org, Instant at, String essay) {
+        return submitted(fx, learner, org, at, essay, true);
+    }
+
+    private UUID submitted(Fx fx, UUID learner, UUID org, Instant at, String essay, boolean withAiPackage) {
+        if (org == null && withAiPackage) {
+            su.update("insert into ai_entitlements(user_id, valid_from, valid_until, source_order_id) values (?, ?, ?, gen_random_uuid())",
+                    learner, java.sql.Timestamp.from(at.minus(Duration.ofDays(5))), java.sql.Timestamp.from(at.plus(Duration.ofDays(30))));
+        }
         UUID attempt = UUID.randomUUID();
         su.update("insert into exam_attempts(id,user_id,owner_org_id,test_version_id,status,exam_code,max_resumes,submitted_at,submit_reason,interrupted) "
                 + "values (?,?,?,?,'SUBMITTED','IELTS',2,?,'LEARNER',false)", attempt, learner, org, fx.version(), java.sql.Timestamp.from(at));
@@ -447,5 +455,31 @@ class AiGradeJobIT extends ExamIT {
         Awaitility.await().atMost(Duration.ofSeconds(30)).until(() -> su.queryForObject(
                 "select count(*) from event_publication where listener_id like '%AiNotifications%' and completion_date is null", Integer.class) == 0);
         assertEquals(1, notifications(learner, "SCORE_PRELIMINARY", attempt));
+    }
+
+    @Test
+    void locksPersonalAttemptWithoutAiPackageAndUnlocksAfterPurchase() {
+        publishedSkill("IELTS_W_TASK2");
+        Fx fx = test();
+        UUID learner = user("ai-locked-learner");
+        Instant at = Instant.now();
+        clock.set(at);
+        UUID attempt = submitted(fx, learner, null, at, "My essay before buying AI package.", false);
+        Job job = queued(attempt, learner, fx, Optional.empty(), at);
+
+        clock.set(at.plus(GRACE).plusSeconds(5));
+        assertTrue(handler.handle(job).isSuccess());
+        assertEquals(0, gemini.calls.get(), "without a user-scoped AI package, Gemini is not called");
+        assertEquals("AI_LOCKED", state(attempt));
+
+        // Later, the user purchases a user-scoped AI package (valid from now)
+        Instant boughtAt = at.plus(Duration.ofMinutes(10));
+        clock.set(boughtAt);
+        su.update("insert into ai_entitlements(user_id, valid_from, valid_until, source_order_id) values (?, ?, ?, gen_random_uuid())",
+                learner, java.sql.Timestamp.from(boughtAt), java.sql.Timestamp.from(boughtAt.plus(Duration.ofDays(90))));
+
+        assertTrue(handler.handle(job).isSuccess(), "once the user holds an AI package, AI_LOCKED transitions cleanly to DONE");
+        assertEquals(1, gemini.calls.get());
+        assertEquals("DONE", state(attempt));
     }
 }

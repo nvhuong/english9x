@@ -26,6 +26,12 @@ class LearningController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }
 
+    @GetMapping("/api/learning/overview")
+    @Operation(summary = "Single-call learner Study Hub overview: active courses with completion %, 1-click next unlocked lesson/test, streak, pending order, and classroom flag.")
+    ResponseEntity<LearnerOverviewView> overview() {
+        return noStore(service.overview());
+    }
+
     @GetMapping("/api/learning/courses/{courseId}/map")
     @Operation(summary = "The chapter map of a course: every lesson with its state (done, best score, locked) and the streak. 403 without a plan.")
     ResponseEntity<ChapterMapView> map(@PathVariable UUID courseId) {

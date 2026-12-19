@@ -1,0 +1,31 @@
+{
+  "expectedErrorPath": "answerKey.slots[0][0]",
+  "content": {
+    "stem": "What is the speaker mainly discussing?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Option A"
+      },
+      {
+        "key": "B",
+        "text": "Option B"
+      },
+      {
+        "key": "C",
+        "text": "Option C"
+      },
+      {
+        "key": "D",
+        "text": "Option D"
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "Z"
+      ]
+    ]
+  }
+}

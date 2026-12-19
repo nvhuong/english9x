@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../design';
+import { Button, cn } from '../../design';
 import { WritingEditor } from './WritingEditor';
 import { gapsOf, objects, optionsOf, stringsOf, text } from './kinds';
 import type { InteractionKind, Json, JsonObject } from './types';
@@ -12,6 +12,16 @@ export interface QuestionInputProps {
   onChange: (value: Json) => void;
   /** The number the candidate sees, for labels. */
   number: number;
+  /** Authentic ETS TOEIC Part 1 & Part 2 blind-audio mode: hides spoken stem/option spoilers until graded or hinted. */
+  blindListening?: boolean;
+}
+
+function matchesKeyword(draft: string, keyword: string): boolean {
+  const cleanKw = keyword.trim().toLowerCase();
+  if (!cleanKw) return false;
+  const stem = cleanKw.length >= 5 && cleanKw.endsWith('e') ? cleanKw.slice(0, -1) : cleanKw;
+  const escaped = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}[a-z]*`, 'i').test(draft);
 }
 
 const asString = (v: Json | undefined): string => (typeof v === 'string' ? v : '');
@@ -21,32 +31,80 @@ const selectClass = 'min-h-9 rounded-md border border-edge bg-surface px-2 text-
 const inputClass = 'min-h-9 rounded-md border border-edge bg-surface px-2 text-ink';
 
 /** The answer control of one question, for every InteractionKind of the catalog. Controlled; knows nothing about saving. Speaking has its own component. */
-export function QuestionInput({ kind, content, value, onChange, number }: QuestionInputProps) {
+export function QuestionInput({ kind, content, value, onChange, number, blindListening = false }: QuestionInputProps) {
   const { t } = useTranslation('exam');
   const name = useId();
-  const stem = text(content.stem);
+  const rawStem = text(content.stem);
   const options = optionsOf(content.options);
+  const stem = blindListening
+    ? options.length === 3
+      ? 'Nghe câu hỏi và 3 phương án phản hồi (A), (B), (C) trong băng để chọn đáp án đúng nhất.'
+      : 'Quan sát hình ảnh và nghe 4 câu miêu tả (A), (B), (C), (D) trong băng.'
+    : rawStem;
   const legend = (
     <legend className="mb-2 font-serif text-lg text-ink">
       <span className="mr-2 font-sans text-sm font-bold text-muted">{number}.</span>
-      {stem}
+      <span>{stem}</span>
     </legend>
   );
+  const targetSentence = text(content.targetSentence);
+  const quotedMessage = text(content.quotedMessage);
+  const targetWord = text(content.targetWord);
+  const highlightedSentence = text(content.highlightedSentence);
+  const replayExcerpt = text(content.replayExcerpt);
+  const introductorySentence = text(content.introductorySentence);
   switch (kind) {
     case 'MCQ_SINGLE':
     case 'GAP_SELECT':
       return (
         <fieldset className="flex flex-col gap-2">
           {kind === 'GAP_SELECT' && content.gapNumber !== undefined ? (
-            <legend className="mb-2 font-serif text-lg text-ink">{t('q.gap', { n: text(content.gapNumber) || number })} {stem}</legend>
+            <legend className="mb-2 font-serif text-lg text-ink">
+              <span className="mr-2 font-sans text-sm font-bold text-primary">{t('q.gap', { n: text(content.gapNumber) || number })}</span>
+              <span>{stem}</span>
+            </legend>
           ) : (
             legend
           )}
+          {targetWord && (
+            <div className="mb-1 inline-flex w-fit items-center gap-2 rounded-xl border border-line bg-mint-bg px-3 py-1 font-sans text-xs font-extrabold text-mint">
+              <span>Từ trọng tâm:</span>
+              <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-sm text-ink">“{targetWord}”</span>
+            </div>
+          )}
+          {highlightedSentence && (
+            <blockquote className="mb-1 rounded-xl border-l-4 border-violet bg-violet-bg px-3.5 py-2.5 font-serif text-base text-ink">
+              {highlightedSentence}
+            </blockquote>
+          )}
+          {targetSentence && (
+            <blockquote className="mb-1 rounded-xl border-l-4 border-primary bg-violet-bg px-3.5 py-2.5 font-serif text-base font-semibold text-ink">
+              “{targetSentence}”
+            </blockquote>
+          )}
+          {quotedMessage && (
+            <div className="mb-1 rounded-xl border border-line bg-sky-bg px-3.5 py-2 font-sans text-sm font-semibold text-ink">
+              <span aria-hidden="true" className="mr-1.5">💬</span>
+              {quotedMessage}
+            </div>
+          )}
+          {replayExcerpt && (
+            <div className="mb-1 rounded-xl border border-line bg-peach-bg px-3.5 py-2 font-serif text-sm font-semibold text-ink">
+              <span aria-hidden="true" className="mr-1.5">🎧</span>
+              {replayExcerpt}
+            </div>
+          )}
           {options.map((o) => (
-            <label key={o.key} className="flex items-start gap-2 text-ink">
+            <label key={o.key} className="flex items-start gap-2 rounded-xl border border-transparent px-2 py-1.5 text-ink transition-colors hover:bg-sunken/70">
               <input type="radio" name={name} value={o.key} checked={asString(value) === o.key} onChange={() => onChange(o.key)} className="mt-1" />
               <span>
-                <span className="font-semibold">{o.key}.</span> {o.text}
+                {blindListening ? (
+                  <span className="font-mono font-bold">({o.key})</span>
+                ) : (
+                  <>
+                    <span className="font-semibold">{o.key}.</span> {o.text}
+                  </>
+                )}
               </span>
             </label>
           ))}
@@ -58,6 +116,11 @@ export function QuestionInput({ kind, content, value, onChange, number }: Questi
       return (
         <fieldset className="flex flex-col gap-2">
           {legend}
+          {introductorySentence && (
+            <div className="rounded-xl border border-line bg-violet-bg px-3.5 py-2.5 font-serif text-base font-bold text-ink">
+              {introductorySentence}
+            </div>
+          )}
           {limit !== undefined && <p className="text-sm text-muted">{t('q.chooseN', { n: limit })}</p>}
           {options.map((o) => (
             <label key={o.key} className="flex items-start gap-2 text-ink">
@@ -213,19 +276,145 @@ export function QuestionInput({ kind, content, value, onChange, number }: Questi
         </div>
       );
     }
-    case 'ESSAY':
+    case 'ESSAY': {
+      const keywords = stringsOf(content.keywords);
+      const studentPosts = stringsOf(content.studentPosts);
+      const inboxStimulus =
+        text(content.receivedEmail) ||
+        text(content.receivedMessage) ||
+        text(content.clubNotice) ||
+        text(content.clubContext);
+      const readingPassage = text(content.readingPassage);
+      const lecturePoints = text(content.lecturePoints);
+      const professorPrompt = text(content.professorPrompt);
       return (
         <div className="flex flex-col gap-3">
+          {keywords.length > 0 && (() => {
+            const draft = asString(value);
+            const matchedCount = keywords.filter((kw) => matchesKeyword(draft, kw)).length;
+            const sentenceBreaks = draft
+              .trim()
+              .split(/[.!?]+/)
+              .map((s) => s.trim())
+              .filter(Boolean).length;
+            return (
+              <div
+                data-testid="keyword-check-bar"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-sunken px-3.5 py-2 text-xs font-sans"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-extrabold text-ink">
+                    Từ khoá bắt buộc ({matchedCount}/{keywords.length}):
+                  </span>
+                  {keywords.map((kw) => {
+                    const hit = matchesKeyword(draft, kw);
+                    return (
+                      <span
+                        key={kw}
+                        data-testid={`keyword-pill-${kw}`}
+                        data-matched={hit ? 'true' : 'false'}
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 font-mono font-bold transition-colors',
+                          hit
+                            ? 'border-success/40 bg-success-bg text-success'
+                            : 'border-line bg-surface text-ink',
+                        )}
+                      >
+                        <span aria-hidden="true">{hit ? '✓' : '○'}</span> {kw}
+                      </span>
+                    );
+                  })}
+                </div>
+                {sentenceBreaks > 1 && (
+                  <span className="font-bold text-warning">
+                    ⚠️ TOEIC Q1–5 yêu cầu viết trong 1 câu duy nhất (hiện có {sentenceBreaks} câu)
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+          {inboxStimulus && (
+            <div className="whitespace-pre-line rounded-2xl border border-line bg-paper p-4 font-serif text-sm leading-relaxed text-ink">
+              {inboxStimulus}
+            </div>
+          )}
+          {(readingPassage || lecturePoints) && (
+            <div className="grid gap-3 md:grid-cols-2">
+              {readingPassage && (
+                <div className="whitespace-pre-line rounded-2xl border border-line bg-paper p-3.5 text-sm leading-relaxed text-ink">
+                  <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-primary">Reading Excerpt</p>
+                  {readingPassage}
+                </div>
+              )}
+              {lecturePoints && (
+                <div className="whitespace-pre-line rounded-2xl border border-line bg-sky-bg p-3.5 text-sm leading-relaxed text-ink">
+                  <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-sky">Lecture Counter-Points</p>
+                  {lecturePoints}
+                </div>
+              )}
+            </div>
+          )}
+          {professorPrompt && (
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-paper p-4">
+              <p className="font-sans text-sm font-extrabold text-primary">{professorPrompt}</p>
+              {studentPosts.length > 0 && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {studentPosts.map((post) => (
+                    <div key={post} className="rounded-xl border border-line bg-surface p-3 text-xs leading-relaxed text-ink">
+                      {post}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <p className="font-serif text-lg text-ink">{text(content.prompt)}</p>
           <WritingEditor value={asString(value)} onChange={onChange} minWords={typeof content.minWords === 'number' ? content.minWords : undefined} />
         </div>
       );
+    }
     case 'SPEAKING_RESPONSE': {
       const bullets = stringsOf(content.bulletPoints);
       const qs = stringsOf(content.questions);
+      const readingText = text(content.readingText);
+      const referenceSchedule = text(content.referenceSchedule);
+      const integratedLeft = text(content.campusAnnouncement) || text(content.academicDefinition) || text(content.lectureOutline);
+      const integratedRight = text(content.dialogueSummary) || text(content.lectureExample);
+      const prepSec = typeof content.prepareSeconds === 'number' ? content.prepareSeconds : undefined;
+      const speakSec = typeof content.speakSeconds === 'number' ? content.speakSeconds : undefined;
       return (
         <div className="flex flex-col gap-3">
-          <p className="font-serif text-lg text-ink">{text(content.topic)}</p>
+          {(prepSec !== undefined || speakSec !== undefined) && (
+            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+              {prepSec !== undefined && <span className="rounded-full bg-sky-bg px-3 py-1 text-sky">Chuẩn bị: {prepSec}s</span>}
+              {speakSec !== undefined && <span className="rounded-full bg-peach-bg px-3 py-1 text-peach">Thời gian nói: {speakSec}s</span>}
+            </div>
+          )}
+          <p className="font-serif text-lg font-bold text-ink">{text(content.topic)}</p>
+          {readingText && (
+            <blockquote className="whitespace-pre-line rounded-2xl border-l-4 border-primary bg-paper p-4 font-serif text-base leading-relaxed text-ink">
+              {readingText}
+            </blockquote>
+          )}
+          {referenceSchedule && (
+            <div className="whitespace-pre-line rounded-2xl border border-line bg-paper p-4 font-sans text-sm leading-relaxed text-ink">
+              {referenceSchedule}
+            </div>
+          )}
+          {(integratedLeft || integratedRight) && (
+            <div className="grid gap-3 md:grid-cols-2">
+              {integratedLeft && (
+                <div className="whitespace-pre-line rounded-2xl border border-line bg-paper p-3.5 text-sm leading-relaxed text-ink">
+                  {integratedLeft}
+                </div>
+              )}
+              {integratedRight && (
+                <div className="whitespace-pre-line rounded-2xl border border-line bg-violet-bg p-3.5 text-sm leading-relaxed text-ink">
+                  {integratedRight}
+                </div>
+              )}
+            </div>
+          )}
           {bullets.length > 0 && <ul className="list-disc pl-6 text-ink">{bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
           {qs.length > 0 && <ol className="list-decimal pl-6 text-ink">{qs.map((q) => <li key={q}>{q}</li>)}</ol>}
         </div>

@@ -1,0 +1,14 @@
+{
+  "expectedErrorPath": "answerKey.slots[0][0]",
+  "content": {
+    "stem": "What is the writer's primary argument?",
+    "options": [
+      { "key": "A", "text": "one" },
+      { "key": "B", "text": "two" },
+      { "key": "C", "text": "three" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["D"]]
+  }
+}

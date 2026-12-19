@@ -1,0 +1,14 @@
+{
+  "content": {
+    "instruction": "Order the stages of solar desalination from first to last.",
+    "items": [
+      { "key": "A", "text": "Condensed freshwater is piped into mineralized storage tanks." },
+      { "key": "B", "text": "Seawater passes through a coarse intake mesh to remove debris." },
+      { "key": "C", "text": "Concentrated solar collectors heat the brine in vacuum chambers." },
+      { "key": "D", "text": "Water vapour rises and cools against angled condenser plates." }
+    ]
+  },
+  "answerKey": {
+    "slots": [["B"], ["C"], ["D"], ["A"]]
+  }
+}

@@ -9,7 +9,6 @@ export default defineRoutes([
   },
   {
     path: 'orders',
-    nav: { labelKey: 'nav.myOrders', ns: 'billing', order: 31 },
     lazy: async () => ({ Component: (await import('../../features/billing/MyOrdersPage')).default }),
   },
   {

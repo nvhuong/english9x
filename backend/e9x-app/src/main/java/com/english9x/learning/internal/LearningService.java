@@ -229,6 +229,7 @@ class LearningService {
         double raw = 0;
         double rawMax = 0;
         Map<String, JsonNode> stored = new LinkedHashMap<>();
+        Map<UUID, Boolean> correctness = new LinkedHashMap<>();
         for (Key k : keys) {
             if (!InteractionKind.valueOf(k.kind()).autoScored()) {
                 continue; // a chapter test is a quick machine-scored check: a writing or speaking item is left out of the score
@@ -237,6 +238,7 @@ class LearningService {
             raw += r.earned();
             rawMax += r.max();
             stored.put(k.questionVersionId().toString(), given.get(k.questionVersionId()));
+            correctness.put(k.questionVersionId(), r.correct());
         }
         double score = rawMax == 0 ? 0 : Math.round(raw / rawMax * 10000.0) / 10000.0;
         boolean passed = score >= l.passThreshold();
@@ -247,7 +249,24 @@ class LearningService {
         double best = ChapterTestAttempts.best(all).orElse(score);
         repo.setBest(user, l.courseId(), l.refId(), best, now);
         refreshStreak(user, now.atZone(zone(user, zoneHint, now)).toLocalDate(), now);
-        return new AttemptResult(no, score, raw, rawMax, passed, best, no, max == 0 ? null : max - no);
+
+        // Reveal per-question answers & explanations ONLY once the learner has PASSED or exhausted all allowed retakes
+        boolean canStillRetake = ChapterTestAttempts.canRetake(no, max);
+        List<ChapterTestReviewItem> review = new ArrayList<>();
+        if (passed || !canStillRetake) {
+            Map<UUID, LearningRepository.TestExplanation> explanations = repo.testExplanations(lessonId, now);
+            for (Key k : keys) {
+                if (!InteractionKind.valueOf(k.kind()).autoScored()) continue;
+                var exp = explanations.get(k.questionVersionId());
+                review.add(new ChapterTestReviewItem(
+                        k.questionVersionId(),
+                        Boolean.TRUE.equals(correctness.get(k.questionVersionId())),
+                        AnswerMapper.display(k.answerKey()),
+                        exp != null ? exp.explanation() : null,
+                        exp != null ? exp.transcript() : null));
+            }
+        }
+        return new AttemptResult(no, score, raw, rawMax, passed, best, no, max == 0 ? null : max - no, review);
     }
 
     // ---- study time ----
@@ -320,7 +339,8 @@ class LearningService {
         Map<String, LessonStatus> done = new HashMap<>();
         rows.values().forEach(r -> {
             var p = repo.progress(user, courseId, r.refId());
-            done.put(r.id().toString(), new LessonStatus(p.completed(), p.bestScore()));
+            boolean completed = p.completed() || ("MOCK_TEST".equals(r.kind()) && repo.hasSubmittedExamAttempt(user, r.refId()));
+            done.put(r.id().toString(), new LessonStatus(completed, p.bestScore()));
         });
         UnlockRule rule = UnlockRule.valueOf(head.rule());
         List<MapChapter> out = new ArrayList<>();
@@ -331,7 +351,7 @@ class LearningService {
             c.lessons().forEach(lr -> {
                 LearningRepository.LessonRow r = rows.get(UUID.fromString(lr.id()));
                 LessonStatus s = done.get(lr.id());
-                ls.add(new MapLesson(r.id(), r.kind(), r.title(), s.completed(), s.bestScore(), !UnlockPolicy.isUnlocked(rule, chapters, done, lr.id())));
+                ls.add(new MapLesson(r.id(), r.refId(), r.kind(), r.title(), s.completed(), s.bestScore(), !UnlockPolicy.isUnlocked(rule, chapters, done, lr.id())));
             });
             out.add(new MapChapter(titles.get(i), c.passThreshold(), ls));
         }
@@ -339,5 +359,101 @@ class LearningService {
         LocalDate today = now.atZone(zone).toLocalDate();
         int streak = Streaks.current(repo.days(user, today.minusDays(STREAK_LOOKBACK_DAYS)), today, props.streak().minMinutes());
         return new ChapterMapView(courseId, head.title(), head.rule(), streak, repo.seconds(user, today) / 60, out);
+    }
+
+    @Transactional(readOnly = true)
+    public LearnerOverviewView overview() {
+        UUID user = me();
+        Instant now = clock.instant();
+        ZoneId zone = zone(user, null, now);
+        LocalDate today = now.atZone(zone).toLocalDate();
+        int streak = Streaks.current(repo.days(user, today.minusDays(STREAK_LOOKBACK_DAYS)), today, props.streak().minMinutes());
+        int todayMinutes = repo.seconds(user, today) / 60;
+        boolean hasClassroom = repo.hasClassroomMembership(user);
+        String pendingOrderCode = repo.latestPendingOrderCode(user);
+
+        List<LearningRepository.ActiveOwnedCourse> owned = repo.activeOwnedCourses(user, now);
+        List<OverviewCourse> courseCards = new ArrayList<>();
+        NextStudyAction primaryNext = null;
+
+        for (LearningRepository.ActiveOwnedCourse c : owned) {
+            UUID publishedVersionId = courses.publishedVersionOf(c.courseId()).orElse(null);
+            if (publishedVersionId == null) continue;
+            LearningRepository.VersionHead head = repo.versionHead(publishedVersionId);
+            Map<UUID, LearningRepository.LessonRow> rows = new HashMap<>();
+            repo.lessonsOf(publishedVersionId).forEach(r -> rows.put(r.id(), r));
+            List<ChapterRef> chapters = outline.lessonsInOrder(publishedVersionId);
+            List<String> chTitles = repo.chapterTitles(publishedVersionId);
+
+            Map<String, LessonStatus> done = new HashMap<>();
+            int completedCount = 0;
+            int totalCount = 0;
+            for (ChapterRef ch : chapters) {
+                for (var lr : ch.lessons()) {
+                    LearningRepository.LessonRow r = rows.get(UUID.fromString(lr.id()));
+                    if (r == null) continue;
+                    totalCount++;
+                    var p = repo.progress(user, c.courseId(), r.refId());
+                    boolean completed = p.completed() || ("MOCK_TEST".equals(r.kind()) && repo.hasSubmittedExamAttempt(user, r.refId()));
+                    if (completed) completedCount++;
+                    done.put(lr.id(), new LessonStatus(completed, p.bestScore()));
+                }
+            }
+
+            UnlockRule rule = UnlockRule.valueOf(head.rule());
+            LearningRepository.LessonRow nextRow = null;
+            String nextChapterTitle = "";
+            for (int i = 0; i < chapters.size() && nextRow == null; i++) {
+                ChapterRef ch = chapters.get(i);
+                String chTitle = i < chTitles.size() ? chTitles.get(i) : "";
+                for (var lr : ch.lessons()) {
+                    LessonStatus st = done.get(lr.id());
+                    if (st != null && !st.completed() && UnlockPolicy.isUnlocked(rule, chapters, done, lr.id())) {
+                        nextRow = rows.get(UUID.fromString(lr.id()));
+                        nextChapterTitle = chTitle;
+                        break;
+                    }
+                }
+            }
+
+            long secLeft = Math.max(0L, Duration.between(now, c.validUntil()).getSeconds());
+            int daysLeft = (int) Math.max(1L, (secLeft + 86_399L) / 86_400L);
+            LocalDate nowDate = now.atZone(ZoneId.of("UTC")).toLocalDate();
+            LocalDate untilDate = c.validUntil().atZone(ZoneId.of("UTC")).toLocalDate();
+            long wholeMonths = java.time.temporal.ChronoUnit.MONTHS.between(nowDate, untilDate);
+            int remainingMonths = (int) Math.max(1L, nowDate.plusMonths(wholeMonths).isBefore(untilDate) ? wholeMonths + 1 : wholeMonths);
+            int pct = totalCount == 0 ? 0 : (int) Math.round(completedCount * 100.0 / totalCount);
+
+            courseCards.add(new OverviewCourse(
+                    c.courseId(),
+                    c.courseCode(),
+                    head.title(),
+                    c.examCode(),
+                    c.validUntil(),
+                    daysLeft,
+                    remainingMonths,
+                    completedCount,
+                    totalCount,
+                    pct,
+                    nextRow != null ? nextRow.id() : null,
+                    nextRow != null ? nextRow.refId() : null,
+                    nextRow != null ? nextRow.kind() : null,
+                    nextRow != null ? nextRow.title() : null));
+
+            if (primaryNext == null && nextRow != null) {
+                primaryNext = new NextStudyAction(
+                        c.courseId(),
+                        c.courseCode(),
+                        head.title(),
+                        c.examCode(),
+                        nextRow.id(),
+                        nextRow.refId(),
+                        nextRow.kind(),
+                        nextRow.title(),
+                        nextChapterTitle);
+            }
+        }
+
+        return new LearnerOverviewView(streak, todayMinutes, hasClassroom, pendingOrderCode, primaryNext, courseCards);
     }
 }

@@ -53,6 +53,7 @@ afterEach(() => vi.unstubAllGlobals());
 const routes = {
   'GET /api/plans': () => json(200, [plan]),
   'GET /api/catalog/courses': () => json(200, catalog),
+  'GET /api/me/ai-entitlement': () => json(200, { active: false, validFrom: null, validUntil: null, daysLeft: 0, totalPurchases: 0 }),
 };
 
 describe('CheckoutPage', () => {
@@ -94,5 +95,108 @@ describe('CheckoutPage', () => {
     stubApi(routes);
     renderApp();
     expect(await screen.findByRole('button', { name: 'Đặt đơn và thanh toán' })).toBeDisabled();
+  });
+
+  it('allows choosing 1..5 AI months at 100k/month based on longest remaining active course (2m & 6m used 1m -> 5m left) and displays served courses', async () => {
+    const aiEntWith5mLeft = {
+      active: false,
+      validFrom: null,
+      validUntil: null,
+      daysLeft: 0,
+      totalPurchases: 0,
+      monthlyPriceVnd: 100000,
+      maxSubscribableMonths: 5,
+      longestCourseValidUntil: '2027-05-19T03:00:00Z',
+      longestCourseCode: 'IELTS1',
+      longestCourseTitle: 'IELTS Foundation',
+      servedCourses: [
+        {
+          courseId: 'c-1',
+          courseCode: 'IELTS1',
+          courseTitle: 'IELTS Foundation',
+          examCode: 'IELTS',
+          validFrom: '2026-11-19T03:00:00Z',
+          validUntil: '2027-05-19T03:00:00Z',
+          daysLeft: 151,
+          remainingMonths: 5,
+          longest: true,
+        },
+        {
+          courseId: 'c-2',
+          courseCode: 'TOEIC1',
+          courseTitle: 'TOEIC Basic',
+          examCode: 'TOEIC',
+          validFrom: '2026-11-19T03:00:00Z',
+          validUntil: '2027-01-19T03:00:00Z',
+          daysLeft: 31,
+          remainingMonths: 1,
+          longest: false,
+        },
+      ],
+    };
+    const calls = stubApi({
+      ...routes,
+      'GET /api/me/ai-entitlement': () => json(200, aiEntWith5mLeft),
+      'POST /api/orders': () => json(201, { orderCode: 'AI9999', amountVnd: 300000, transferNote: 'E9X AI9999 AIPRO' }),
+      'GET /api/orders/AI9999': () =>
+        json(200, {
+          ...orderView,
+          code: 'AI9999',
+          planId: null,
+          planKind: 'AI',
+          planMonths: 3,
+          amountVnd: 300000,
+          transferNote: 'E9X AI9999 AIPRO',
+          courses: [
+            { id: 'c-1', code: 'IELTS1', title: 'IELTS Foundation', examCode: 'IELTS' },
+            { id: 'c-2', code: 'TOEIC1', title: 'TOEIC Basic', examCode: 'TOEIC' },
+          ],
+        }),
+      'GET /api/orders/AI9999/qr.png': () => new Response(new Blob(['x']), { status: 200 }),
+    });
+    renderApp();
+    await userEvent.click(await screen.findByTestId('checkout-tab-AI'));
+    expect(await screen.findByTestId('ai-served-courses-panel')).toBeInTheDocument();
+    expect(screen.getAllByTestId('ai-served-course-card')).toHaveLength(2);
+    // Options 1..5 exist, option 6 does NOT exist
+    for (let m = 1; m <= 5; m++) {
+      expect(screen.getByTestId(`ai-month-option-${m}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('ai-month-option-6')).toBeNull();
+    // Pick 3 months -> 300,000 VND
+    await userEvent.click(screen.getByTestId('ai-month-option-3'));
+    expect(screen.getByTestId('ai-total-price')).toHaveTextContent(/300[.,]000/);
+    const submit = screen.getByRole('button', { name: 'Đặt đơn và thanh toán' });
+    expect(submit).toBeEnabled();
+    await userEvent.click(submit);
+    expect(await screen.findByTestId('copy-value-note')).toHaveTextContent('E9X AI9999 AIPRO');
+    expect(screen.getByTestId('order-ai-served-courses')).toHaveTextContent('IELTS Foundation');
+    expect(screen.getByTestId('order-ai-served-courses')).toHaveTextContent('TOEIC Basic');
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ aiMonths: 3, courseIds: [] });
+  });
+
+  it('places a 12-month All-Courses package without manual course checkboxes and displays live configured rules', async () => {
+    const allPlan = { id: 'plan-12m', name: 'Gói 12 tháng Toàn bộ khoá học', priceVnd: 1990000, months: 12, maxCourses: 0, kind: 'COURSE', allCourses: true, active: true };
+    const rules = [
+      { id: 'r1', minMonths: 1, maxMonths: 3, allCourses: false, maxCourses: 3 },
+      { id: 'r2', minMonths: 4, maxMonths: 6, allCourses: false, maxCourses: 5 },
+      { id: 'r3', minMonths: 12, maxMonths: null, allCourses: true, maxCourses: null },
+    ];
+    const calls = stubApi({
+      ...routes,
+      'GET /api/plans': () => json(200, [plan, allPlan]),
+      'GET /api/plan-rules': () => json(200, rules),
+      'POST /api/orders': () => json(201, { orderCode: 'AL1212', amountVnd: 1990000, transferNote: 'E9X AL1212 ALL' }),
+      'GET /api/orders/AL1212': () => json(200, { ...orderView, code: 'AL1212', planId: 'plan-12m', planKind: 'COURSE', allCourses: true, planMonths: 12, amountVnd: 1990000, transferNote: 'E9X AL1212 ALL' }),
+      'GET /api/orders/AL1212/qr.png': () => new Response(new Blob(['x']), { status: 200 }),
+    });
+    renderApp();
+    expect(await screen.findByTestId('checkout-plan-rules-banner')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('radio', { name: /Gói 12 tháng Toàn bộ khoá học/ }));
+    expect(screen.getByTestId('all-courses-package-scope')).toBeInTheDocument();
+    expect(screen.queryByTestId('course-count')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Đặt đơn và thanh toán' }));
+    expect(await screen.findByTestId('copy-value-note')).toHaveTextContent('E9X AL1212 ALL');
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ planId: 'plan-12m', courseIds: [] });
   });
 });

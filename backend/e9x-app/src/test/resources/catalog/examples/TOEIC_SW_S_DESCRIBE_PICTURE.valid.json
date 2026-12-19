@@ -1,0 +1,11 @@
+{
+  "content": {
+    "imageMediaId": "11111111-1111-4111-8111-111111111111",
+    "topic": "Describe the photograph in as much detail as you can.",
+    "prepareSeconds": 45,
+    "speakSeconds": 30
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

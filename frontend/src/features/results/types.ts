@@ -1,8 +1,8 @@
-/** The JSON of /api/results (F38), as the server sends it. */
+/** The JSON of /api/results (F38), exam attempt history, and AI unlock. */
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-/** PRELIMINARY / OFFICIAL as chosen by the server (the rule of the teacher's queue), PENDING while a skill has no score. */
 export type ScoreLabel = 'PRELIMINARY' | 'OFFICIAL' | 'PENDING';
+export type AiGradingState = 'DONE' | 'AI_FAILED' | 'TEACHER_QUEUE' | 'AI_LOCKED' | null;
 
 export interface SkillScore {
   skill: string;
@@ -50,14 +50,31 @@ export interface ProductiveFeedback {
 
 export interface AttemptResult {
   attemptId: string;
-  /** SCORING: submitted, not scored yet; nothing else is sent. READY: everything below is filled. */
   state: 'SCORING' | 'READY';
   examCode: string;
+  variant?: string | null;
+  testTitle?: string | null;
   interrupted: boolean;
   submittedAt: string | null;
+  aiStatus?: AiGradingState;
+  hasActiveAi?: boolean;
   skills: SkillScore[];
   questions: QuestionResult[];
   feedback: ProductiveFeedback[];
+}
+
+export interface AttemptHistoryItem {
+  attemptId: string;
+  testVersionId: string | null;
+  examCode: string;
+  variant: string | null;
+  testTitle: string | null;
+  submittedAt: string;
+  submitReason: string | null;
+  interrupted: boolean;
+  graded: boolean;
+  aiStatus: AiGradingState;
+  skills: SkillScore[];
 }
 
 export interface TypeRate {

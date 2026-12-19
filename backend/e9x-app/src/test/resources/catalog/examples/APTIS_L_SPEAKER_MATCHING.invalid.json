@@ -1,0 +1,38 @@
+{
+  "expectedErrorPath": "answerKey.slots",
+  "content": {
+    "items": [
+      {
+        "text": "Speaker 1"
+      },
+      {
+        "text": "Speaker 2"
+      }
+    ],
+    "choices": [
+      {
+        "key": "A",
+        "text": "Option A"
+      },
+      {
+        "key": "B",
+        "text": "Option B"
+      },
+      {
+        "key": "C",
+        "text": "Option C"
+      },
+      {
+        "key": "D",
+        "text": "Option D"
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "B"
+      ]
+    ]
+  }
+}

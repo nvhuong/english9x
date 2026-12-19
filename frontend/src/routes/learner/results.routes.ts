@@ -4,7 +4,6 @@ import { defineRoutes } from '../../app/routeTypes';
 export default defineRoutes([
   {
     path: 'results/weakness',
-    nav: { labelKey: 'nav.weakness', ns: 'results', order: 17 },
     lazy: async () => ({ Component: (await import('../../features/results/WeaknessPage')).default }),
   },
   {

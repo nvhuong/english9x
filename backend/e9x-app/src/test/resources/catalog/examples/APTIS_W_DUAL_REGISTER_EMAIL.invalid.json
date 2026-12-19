@@ -1,0 +1,8 @@
+{
+  "expectedErrorPath": "content.prompt",
+  "content": {
+    "clubNotice": "Dear Members, Next month our Outdoor Hiking Club fee will increase by 40% and weekend trips will move to Mondays.",
+    "minWords": 120
+  },
+  "answerKey": {}
+}

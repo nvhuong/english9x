@@ -1,0 +1,12 @@
+{
+  "expectedErrorPath": "content.options",
+  "content": {
+    "stem": "What does the speaker imply?",
+    "options": [
+      { "key": "A", "text": "one" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["A"]]
+  }
+}

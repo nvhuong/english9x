@@ -1,0 +1,10 @@
+{
+  "content": {
+    "receivedMessage": "Your English pen-friend Alex wrote asking for advice on visiting Vietnam in autumn.",
+    "prompt": "Write a well-structured response addressing all parts of the task.",
+    "minWords": 120
+  },
+  "answerKey": {
+    "sampleAnswer": "High-scoring model response demonstrating task achievement, coherence, and lexical precision."
+  }
+}

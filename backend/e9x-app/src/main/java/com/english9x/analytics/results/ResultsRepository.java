@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,13 +18,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * SQL of the results screen, all on the request role: Row-Level Security answers for whose rows are visible (a person's attempts, scores, evaluations, reviews, statistics are
- * theirs alone). The answer key is not here: it is not readable by this role (see {@code AttemptSolutions}).
+ * SQL of the results screen, all on the request role: Row-Level Security answers for whose rows are visible.
  */
 @Repository
 class ResultsRepository {
 
-    record Head(UUID id, UUID userId, UUID orgId, String examCode, String status, boolean interrupted, Instant submittedAt) {}
+    record Head(UUID id, UUID userId, UUID orgId, UUID testVersionId, String examCode, String status, String submitReason, boolean interrupted, Instant submittedAt) {}
+
+    record TestMeta(String title, String variant) {}
 
     record Ai(UUID questionId, String skill, double band, JsonNode result) {}
 
@@ -39,24 +41,58 @@ class ResultsRepository {
         this.json = json;
     }
 
-    /** The attempt, only when it is the person's. */
     Optional<Head> head(UUID attemptId, UUID userId) {
-        return jdbc.query("select id, user_id, owner_org_id, exam_code, status, interrupted, submitted_at from exam_attempts where id = ? and user_id = ?",
-                (rs, n) -> new Head(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getObject("owner_org_id", UUID.class), rs.getString("exam_code"),
-                        rs.getString("status"), rs.getBoolean("interrupted"), rs.getTimestamp("submitted_at") == null ? null : rs.getTimestamp("submitted_at").toInstant()),
+        return jdbc.query("select id, user_id, owner_org_id, test_version_id, exam_code, status, submit_reason, interrupted, submitted_at from exam_attempts where id = ? and user_id = ?",
+                (rs, n) -> new Head(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getObject("owner_org_id", UUID.class),
+                        rs.getObject("test_version_id", UUID.class), rs.getString("exam_code"), rs.getString("status"), rs.getString("submit_reason"),
+                        rs.getBoolean("interrupted"), rs.getTimestamp("submitted_at") == null ? null : rs.getTimestamp("submitted_at").toInstant()),
                 attemptId, userId).stream().findFirst();
+    }
+
+    List<Head> submittedAttempts(UUID userId, String examCode, int limit) {
+        return jdbc.query("""
+                select id, user_id, owner_org_id, test_version_id, exam_code, status, submit_reason, interrupted, submitted_at
+                  from exam_attempts
+                 where user_id = ?
+                   and status = 'SUBMITTED'
+                   and submitted_at is not null
+                   and (?::text is null or exam_code = ?)
+                 order by submitted_at desc, id
+                 limit ?
+                """,
+                (rs, n) -> new Head(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getObject("owner_org_id", UUID.class),
+                        rs.getObject("test_version_id", UUID.class), rs.getString("exam_code"), rs.getString("status"), rs.getString("submit_reason"),
+                        rs.getBoolean("interrupted"), rs.getTimestamp("submitted_at").toInstant()),
+                userId, examCode, examCode, limit);
+    }
+
+    Map<UUID, TestMeta> testMeta(Collection<UUID> testVersionIds) {
+        Map<UUID, TestMeta> out = new LinkedHashMap<>();
+        if (testVersionIds.isEmpty()) {
+            return out;
+        }
+        jdbc.query(con -> {
+            var ps = con.prepareStatement("select r_test_version_id, r_title, r_variant from results_my_attempt_titles(?)");
+            ps.setArray(1, con.createArrayOf("uuid", testVersionIds.toArray()));
+            return ps;
+        }, rs -> {
+            out.put(rs.getObject("r_test_version_id", UUID.class), new TestMeta(rs.getString("r_title"), rs.getString("r_variant")));
+        });
+        return out;
     }
 
     boolean graded(UUID attemptId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from attempt_gradings where attempt_id = ?)", Boolean.class, attemptId));
     }
 
-    /** The skills the attempt held, in the order of its sections. */
+    Optional<String> aiState(UUID attemptId) {
+        return jdbc.queryForList("select state from ai_gradings where attempt_id = ?", String.class, attemptId).stream().findFirst();
+    }
+
     List<String> skills(UUID attemptId) {
         return jdbc.queryForList("select skill from attempt_sections where attempt_id = ? and skill is not null group by skill order by min(position)", String.class, attemptId);
     }
 
-    /** Every stored score with a converted value or points; {@code DisplayedScores} picks the one shown. */
     List<Stored> scores(UUID attemptId) {
         return jdbc.query("select skill, kind, source, raw, raw_max, scaled from scores where attempt_id = ?",
                 (rs, n) -> new Stored(rs.getString("skill"), rs.getString("kind"), rs.getString("source"), dbl(rs.getBigDecimal("raw")), dbl(rs.getBigDecimal("raw_max")),
@@ -73,7 +109,6 @@ class ResultsRepository {
         return v == null ? null : v.doubleValue();
     }
 
-    /** What the AI said, per response, with the skill of the section the question was sat in. */
     List<Ai> evaluations(UUID attemptId) {
         return jdbc.query("""
                 select e.question_id, s.skill, e.band, e.result::text as r
@@ -90,7 +125,6 @@ class ResultsRepository {
                 (rs, n) -> new Review(rs.getString("skill"), tree(rs.getString("c")), rs.getString("comment"), rs.getBigDecimal("band").doubleValue()), attemptId);
     }
 
-    /** The display names of question types. */
     Map<String, String> typeNames() {
         Map<String, String> out = new LinkedHashMap<>();
         jdbc.query("select code, name from question_types", rs -> {
@@ -99,7 +133,6 @@ class ResultsRepository {
         return out;
     }
 
-    /** The share of right answers per question type over every scored attempt of the person (of the exam when given), worst first. */
     List<TypeRate> typeRates(UUID userId, String exam) {
         return jdbc.query("""
                 select s.type_code, coalesce(t.name, s.type_code) as name, count(*) filter (where s.correct) as right_n, count(*) as total
@@ -114,7 +147,6 @@ class ResultsRepository {
         }, userId, exam, exam);
     }
 
-    /** The same aggregate for ANOTHER person over one organisation's attempts: the SECURITY DEFINER answer of V202611170001 (the organisation's ORG_ADMIN / TEACHER only), worst first. */
     List<TypeRate> typeRatesOf(UUID userId, UUID orgId) {
         return jdbc.query("select type_code, type_name, right_n, total from results_type_rates_of(?, ?)",
                 (rs, n) -> new TypeRate(rs.getString("type_code"), rs.getString("type_name"), rs.getInt("right_n"), rs.getInt("total"),
@@ -126,7 +158,6 @@ class ResultsRepository {
         return n == null ? 0 : n;
     }
 
-    /** The method lessons of those types in the courses the person holds an entitlement to at {@code now} (the narrow SECURITY DEFINER answer of V202611160001). */
     List<Lesson> methodLessons(String exam, List<String> types, Instant now) {
         if (types.isEmpty()) {
             return List.of();

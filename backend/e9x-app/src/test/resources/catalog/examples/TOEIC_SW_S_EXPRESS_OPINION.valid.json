@@ -1,0 +1,14 @@
+{
+  "content": {
+    "topic": "Do you agree that a four-day workweek improves company productivity?",
+    "bulletPoints": [
+      "employee focus and retention",
+      "customer support coverage"
+    ],
+    "prepareSeconds": 45,
+    "speakSeconds": 60
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

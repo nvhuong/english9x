@@ -18,14 +18,14 @@ export interface EmptyStateProps {
 export function EmptyState({ title, description, icon, action, headingLevel = 2, alert, className }: EmptyStateProps) {
   const Heading = `h${headingLevel}` as const;
   return (
-    <section role={alert ? 'alert' : undefined} className={cn('mx-auto flex max-w-xl flex-col items-center gap-3 px-4 py-12 text-center', className)}>
+    <section role={alert ? 'alert' : undefined} className={cn('mx-auto flex max-w-xl flex-col items-center gap-3.5 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-card', className)}>
       {icon && (
-        <div aria-hidden="true" className="text-5xl text-muted">
+        <div aria-hidden="true" className="flex size-16 items-center justify-center rounded-2xl bg-sunken text-4xl shadow-xs">
           {icon}
         </div>
       )}
-      <Heading className="font-sans text-2xl font-bold text-ink">{title}</Heading>
-      {description && <p className="text-muted">{description}</p>}
+      <Heading className="font-sans text-2xl font-black tracking-tight text-ink">{title}</Heading>
+      {description && <p className="max-w-md text-sm leading-relaxed text-muted sm:text-base">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </section>
   );

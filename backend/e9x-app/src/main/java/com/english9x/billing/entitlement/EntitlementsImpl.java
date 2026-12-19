@@ -4,6 +4,7 @@ import com.english9x.billing.api.Entitlements;
 import com.english9x.domain.billing.AccessPolicy;
 import com.english9x.domain.billing.Entitlement;
 import com.english9x.domain.billing.EntitlementSource;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -12,8 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The learning-access gate. The rule itself is {@link AccessPolicy} of the domain; this only reads the person's entitlements for the course
- * through the application connection, so Row-Level Security answers for whoever is bound (a person sees their own rows, nobody else's).
+ * The learning-access and user-scoped AI-access gate.
  */
 @Service
 class EntitlementsImpl implements Entitlements {
@@ -40,6 +40,18 @@ class EntitlementsImpl implements Entitlements {
             return false;
         }
         return AccessPolicy.canContinueAttempt(load(userId, courseId), userId.toString(), courseId.toString(), attemptStartedAt);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasActiveAi(UUID userId, Instant now) {
+        if (userId == null || now == null) {
+            return false;
+        }
+        Timestamp ts = Timestamp.from(now);
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from ai_entitlements where user_id = ? and valid_from <= ? and ? < valid_until)",
+                Boolean.class, userId, ts, ts));
     }
 
     private List<Entitlement> load(UUID userId, UUID courseId) {

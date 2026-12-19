@@ -1,0 +1,42 @@
+{
+  "content": {
+    "introductorySentence": "Early urbanization in Mesopotamia depended on coordinated canal irrigation.",
+    "stem": "Select THREE answer choices that express the most important ideas in the passage.",
+    "selectCount": 3,
+    "options": [
+      {
+        "key": "A",
+        "text": "Surplus grain harvests supported specialized craft guilds."
+      },
+      {
+        "key": "B",
+        "text": "Clay tablets were baked at exactly 600 degrees."
+      },
+      {
+        "key": "C",
+        "text": "Silt accumulation required seasonal communal dredging."
+      },
+      {
+        "key": "D",
+        "text": "Modern tourists visit ziggurat ruins every winter."
+      },
+      {
+        "key": "E",
+        "text": "Salinization eventually shifted crop production toward barley."
+      },
+      {
+        "key": "F",
+        "text": "A single bronze chisel was discovered near a river bend."
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "A",
+        "C",
+        "E"
+      ]
+    ]
+  }
+}

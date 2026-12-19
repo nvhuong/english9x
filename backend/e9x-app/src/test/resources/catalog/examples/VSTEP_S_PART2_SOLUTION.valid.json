@@ -1,0 +1,15 @@
+{
+  "content": {
+    "topic": "Your university club wants to raise funds for rural libraries. Three activities are suggested:",
+    "bulletPoints": [
+      "organising a charity acoustic concert",
+      "holding a weekend second-hand book fair",
+      "running an online coding workshop"
+    ],
+    "prepareSeconds": 60,
+    "speakSeconds": 180
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

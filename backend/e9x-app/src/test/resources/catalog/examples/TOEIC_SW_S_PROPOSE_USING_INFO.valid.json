@@ -1,0 +1,13 @@
+{
+  "content": {
+    "referenceSchedule": "9:00 Keynote (Hall A) | 10:30 UX Clinic (Room 204) | 14:00 Cloud Security (Room 305)",
+    "topic": "Answer questions from a conference attendee using the schedule.",
+    "questions": [
+      "Where is the UX Clinic held?",
+      "Which afternoon session covers security?"
+    ]
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "code": "VSTEP_W_TASK1_INTERACTION",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "VSTEP Writing Task 1 letter/email interaction",
+    "type": "object",
+    "properties": {
+      "receivedMessage": {
+        "title": "Received letter or email excerpt",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 3000,
+        "pattern": "\\S"
+      },
+      "prompt": {
+        "title": "Writing task directions",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      },
+      "minWords": {
+        "title": "Minimum word count",
+        "type": "integer",
+        "minimum": 120,
+        "maximum": 1200
+      }
+    },
+    "required": [
+      "receivedMessage",
+      "prompt",
+      "minWords"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Rubric & model response",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

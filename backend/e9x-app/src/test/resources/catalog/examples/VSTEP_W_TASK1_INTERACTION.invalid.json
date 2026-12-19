@@ -1,0 +1,8 @@
+{
+  "expectedErrorPath": "content.prompt",
+  "content": {
+    "receivedMessage": "Your English pen-friend Alex wrote asking for advice on visiting Vietnam in autumn.",
+    "minWords": 120
+  },
+  "answerKey": {}
+}

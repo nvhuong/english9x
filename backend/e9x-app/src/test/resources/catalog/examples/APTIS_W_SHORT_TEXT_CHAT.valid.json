@@ -1,0 +1,10 @@
+{
+  "content": {
+    "clubContext": "Photography Club Chat — Sam: Welcome! Why did you join our club, and what camera gear do you enjoy using?",
+    "prompt": "Write a well-structured response addressing all parts of the task.",
+    "minWords": 30
+  },
+  "answerKey": {
+    "sampleAnswer": "High-scoring model response demonstrating task achievement, coherence, and lexical precision."
+  }
+}

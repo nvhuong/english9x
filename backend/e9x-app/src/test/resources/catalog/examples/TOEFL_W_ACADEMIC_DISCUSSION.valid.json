@@ -1,0 +1,14 @@
+{
+  "content": {
+    "professorPrompt": "Dr. Diaz: Should municipal governments make public transit completely fare-free?",
+    "studentPosts": [
+      "Claire: Yes, free buses cut downtown traffic congestion immediately.",
+      "Paul: No, ticket revenue is essential to expand metro frequency."
+    ],
+    "prompt": "Write a well-structured response addressing all parts of the task.",
+    "minWords": 100
+  },
+  "answerKey": {
+    "sampleAnswer": "High-scoring model response demonstrating task achievement, coherence, and lexical precision."
+  }
+}

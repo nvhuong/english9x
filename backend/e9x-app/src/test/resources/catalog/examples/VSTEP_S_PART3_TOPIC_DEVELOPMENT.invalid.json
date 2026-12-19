@@ -1,0 +1,12 @@
+{
+  "expectedErrorPath": "content.bulletPoints",
+  "content": {
+    "topic": "Remote internships offer valuable opportunities for university students.",
+    "questions": [
+      "How can remote interns build strong mentorship relationships online?"
+    ],
+    "prepareSeconds": 60,
+    "speakSeconds": 240
+  },
+  "answerKey": {}
+}

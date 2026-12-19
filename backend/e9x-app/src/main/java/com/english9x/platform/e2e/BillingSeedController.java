@@ -49,18 +49,41 @@ class BillingSeedController {
         return Map.of("courseId", id.toString(), "code", code);
     }
 
-    record EntitlementRequest(UUID userId, UUID courseId, Integer startsInDays, Integer endsInDays, Integer endsInHours, Integer endsInSeconds) {}
+    record EntitlementRequest(UUID userId, UUID courseId, Integer startsInMonths, Integer endsInMonths, Integer startsInDays, Integer endsInDays, Integer endsInHours, Integer endsInSeconds) {}
 
-    /** An order-sourced entitlement from {@code startsInDays} (default -30) to {@code endsInDays} (or {@code endsInHours}, or {@code endsInSeconds}: a plan that runs out while a spec is still going) from now. */
+    record AiEntitlementRequest(UUID userId, Integer startsInDays, Integer endsInDays, Integer endsInHours, Integer endsInSeconds) {}
+
+    /** An order-sourced entitlement from {@code startsInMonths}/{@code startsInDays} (default -30d) to {@code endsInMonths}/{@code endsInDays}/{@code endsInHours}/{@code endsInSeconds} from now. */
     @PostMapping("/entitlement")
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, Object> entitlement(@RequestBody EntitlementRequest r) {
         Instant now = Instant.now();
-        Instant from = now.plus(Duration.ofDays(r.startsInDays() == null ? -30 : r.startsInDays()));
-        Instant until = r.endsInSeconds() != null ? now.plusSeconds(r.endsInSeconds()) : r.endsInHours() != null ? now.plus(Duration.ofHours(r.endsInHours())) : now.plus(Duration.ofDays(r.endsInDays() == null ? 30 : r.endsInDays()));
+        java.time.ZoneId zone = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+        Instant from = r.startsInMonths() != null
+                ? now.atZone(zone).plusMonths(r.startsInMonths()).toInstant()
+                : now.plus(Duration.ofDays(r.startsInDays() == null ? -30 : r.startsInDays()));
+        Instant until = r.endsInSeconds() != null
+                ? now.plusSeconds(r.endsInSeconds())
+                : r.endsInHours() != null
+                ? now.plus(Duration.ofHours(r.endsInHours()))
+                : r.endsInMonths() != null
+                ? now.atZone(zone).plusMonths(r.endsInMonths()).toInstant()
+                : now.plus(Duration.ofDays(r.endsInDays() == null ? 30 : r.endsInDays()));
         UUID id = db.jdbc().queryForObject("insert into entitlements(user_id, course_id, valid_from, valid_until, source_order_id) values (?, ?, ?, ?, gen_random_uuid()) returning id",
                 UUID.class, r.userId(), r.courseId(), Timestamp.from(from), Timestamp.from(until));
         return Map.of("entitlementId", id.toString());
+    }
+
+    /** A user-scoped AI package entitlement on {@code userId} (no courseId). */
+    @PostMapping("/ai-entitlement")
+    @ResponseStatus(HttpStatus.CREATED)
+    Map<String, Object> aiEntitlement(@RequestBody AiEntitlementRequest r) {
+        Instant now = Instant.now();
+        Instant from = now.plus(Duration.ofDays(r.startsInDays() == null ? -30 : r.startsInDays()));
+        Instant until = r.endsInSeconds() != null ? now.plusSeconds(r.endsInSeconds()) : r.endsInHours() != null ? now.plus(Duration.ofHours(r.endsInHours())) : now.plus(Duration.ofDays(r.endsInDays() == null ? 30 : r.endsInDays()));
+        UUID id = db.jdbc().queryForObject("insert into ai_entitlements(user_id, valid_from, valid_until, source_order_id) values (?, ?, ?, gen_random_uuid()) returning id",
+                UUID.class, r.userId(), Timestamp.from(from), Timestamp.from(until));
+        return Map.of("aiEntitlementId", id.toString());
     }
 
     record AgedOrder(UUID userId, UUID planId, Integer ageDays) {}

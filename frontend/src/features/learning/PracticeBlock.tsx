@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/useApi';
+import type { Json } from '../exam/types';
 import type { AnswerFeedback } from './StrategyLessonView';
 import { practiceRequest } from './queries';
 import type { PracticeResultData } from './types';
@@ -14,12 +15,12 @@ export interface PracticeTally {
  * Practice for a lesson: the checker {@link StrategyLessonView} calls for its embedded questions (the server shows the answer and the explanation of a question the
  * learner has just answered, nowhere else), and the tally the {@link PracticeScore} shows. `check` is injectable for tests and stories.
  */
-export function usePractice(lessonId: string, check?: (questionVersionId: string, answer: string) => Promise<PracticeResultData>) {
+export function usePractice(lessonId: string, check?: (questionVersionId: string, answer: Json) => Promise<PracticeResultData>) {
   const api = useApi();
   const [tally, setTally] = useState<PracticeTally>({ answered: 0, correct: 0 });
   const request = check ?? practiceRequest(api, lessonId);
   const checkAnswer = useCallback(
-    async (questionVersionId: string, answer: string): Promise<AnswerFeedback> => {
+    async (questionVersionId: string, answer: Json): Promise<AnswerFeedback> => {
       const r = await request(questionVersionId, answer);
       setTally((t) => ({ answered: t.answered + 1, correct: t.correct + (r.correct ? 1 : 0) }));
       return { correct: r.correct, correctAnswer: r.correctAnswer, explanation: r.explanation ?? undefined };

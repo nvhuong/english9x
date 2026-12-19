@@ -1,0 +1,9 @@
+{
+  "expectedErrorPath": "content.readingText",
+  "content": {
+    "topic": "Airport Gate Announcement",
+    "prepareSeconds": 45,
+    "speakSeconds": 45
+  },
+  "answerKey": {}
+}

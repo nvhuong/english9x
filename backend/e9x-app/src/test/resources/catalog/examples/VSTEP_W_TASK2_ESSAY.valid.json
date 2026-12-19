@@ -1,0 +1,9 @@
+{
+  "content": {
+    "prompt": "Write a well-structured response addressing all parts of the task.",
+    "minWords": 250
+  },
+  "answerKey": {
+    "sampleAnswer": "High-scoring model response demonstrating task achievement, coherence, and lexical precision."
+  }
+}

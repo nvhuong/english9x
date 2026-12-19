@@ -4,7 +4,6 @@ import { defineRoutes } from '../../app/routeTypes';
 export default defineRoutes([
   {
     path: 'schedule',
-    nav: { labelKey: 'nav.schedule', ns: 'classroom', order: 17 },
     lazy: async () => ({ Component: (await import('../../features/classroom/SchedulePage')).default }),
   },
 ]);

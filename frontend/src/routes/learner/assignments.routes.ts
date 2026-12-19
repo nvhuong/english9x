@@ -4,7 +4,7 @@ import { defineRoutes } from '../../app/routeTypes';
 export default defineRoutes([
   {
     path: 'assignments',
-    nav: { labelKey: 'nav.assignments', ns: 'classroom', order: 16 },
+    nav: { labelKey: 'nav.assignments', ns: 'classroom', order: 29 },
     lazy: async () => ({ Component: (await import('../../features/classroom/MyAssignmentsPage')).default }),
   },
 ]);

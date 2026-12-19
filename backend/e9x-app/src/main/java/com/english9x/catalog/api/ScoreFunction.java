@@ -8,6 +8,10 @@ public enum ScoreFunction {
     IELTS_OVERALL,
     /** IELTS writing band from the two tasks ({@code Ielts.writingBand}). */
     IELTS_WRITING_WEIGHTED,
-    /** TOEIC total from Listening and Reading ({@code Toeic.total}). */
+    /** VSTEP overall score (0..10 rounded to 0.5) from the four skills ({@code Vstep.overall}). */
+    VSTEP_OVERALL,
+    /** VSTEP writing weighted score (1/3 Task 1 + 2/3 Task 2, {@code Vstep.writingScore}). */
+    VSTEP_WRITING_WEIGHTED,
+    /** Sum of section scores ({@code Toeic.total}, {@code ToeicSw.total}, {@code Toefl.total}, {@code Aptis.total}). */
     SUM
 }

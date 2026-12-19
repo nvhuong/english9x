@@ -1,0 +1,15 @@
+{
+  "content": {
+    "stem": "What can be inferred by combining the job advertisement, email, and interview rubric?",
+    "options": [
+      { "key": "A", "text": "one" },
+      { "key": "B", "text": "two" },
+      { "key": "C", "text": "three" },
+      { "key": "D", "text": "four" }
+    ],
+    "passageNumbers": [1, 2, 3]
+  },
+  "answerKey": {
+    "slots": [["B"]]
+  }
+}

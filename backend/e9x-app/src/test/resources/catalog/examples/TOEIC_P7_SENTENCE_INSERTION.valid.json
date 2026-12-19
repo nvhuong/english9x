@@ -1,0 +1,15 @@
+{
+  "content": {
+    "targetSentence": "Guests are therefore advised to register at the East Wing desk instead.",
+    "stem": "In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong?",
+    "options": [
+      { "key": "A", "text": "[1]" },
+      { "key": "B", "text": "[2]" },
+      { "key": "C", "text": "[3]" },
+      { "key": "D", "text": "[4]" }
+    ]
+  },
+  "answerKey": {
+    "slots": [["C"]]
+  }
+}

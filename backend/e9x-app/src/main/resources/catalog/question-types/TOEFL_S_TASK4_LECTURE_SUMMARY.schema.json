@@ -1,0 +1,64 @@
+{
+  "code": "TOEFL_S_TASK4_LECTURE_SUMMARY",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TOEFL iBT Speaking Task 4 Integrated Lecture Summary",
+    "type": "object",
+    "properties": {
+      "lectureOutline": {
+        "title": "Lecture summary points",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2500,
+        "pattern": "\\S"
+      },
+      "topic": {
+        "title": "Speaking prompt",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 800,
+        "pattern": "\\S"
+      },
+      "prepareSeconds": {
+        "title": "Preparation time (s)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60
+      },
+      "speakSeconds": {
+        "title": "Speaking time (s)",
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 90
+      }
+    },
+    "required": [
+      "lectureOutline",
+      "topic"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Speaking model answer & examiner notes",
+    "type": "object",
+    "properties": {
+      "sampleAnswer": {
+        "title": "Model answer",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000,
+        "pattern": "\\S"
+      },
+      "notes": {
+        "title": "Notes for graders",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "pattern": "\\S"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

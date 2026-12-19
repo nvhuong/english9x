@@ -1,0 +1,12 @@
+{
+  "content": {
+    "topic": "Neighborhood Fitness Habits Survey",
+    "questions": [
+      "How often do you exercise outdoors?",
+      "What facility should the city add next?"
+    ]
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

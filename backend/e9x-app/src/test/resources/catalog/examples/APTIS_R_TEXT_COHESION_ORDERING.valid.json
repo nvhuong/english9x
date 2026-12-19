@@ -1,0 +1,32 @@
+{
+  "content": {
+    "instruction": "Put the sentences below into the right order to form a coherent biography of Marie Curie.",
+    "items": [
+      {
+        "key": "A",
+        "text": "Later, she became the first professor of her gender at the Sorbonne."
+      },
+      {
+        "key": "B",
+        "text": "Born in Warsaw, Maria saved money for years by working as a governess."
+      },
+      {
+        "key": "C",
+        "text": "At age twenty-four, she finally moved to Paris to study physics and mathematics."
+      }
+    ]
+  },
+  "answerKey": {
+    "slots": [
+      [
+        "B"
+      ],
+      [
+        "C"
+      ],
+      [
+        "A"
+      ]
+    ]
+  }
+}

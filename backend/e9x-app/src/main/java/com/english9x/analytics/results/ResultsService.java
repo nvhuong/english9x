@@ -1,6 +1,7 @@
 package com.english9x.analytics.results;
 
 import com.english9x.analytics.results.ResultsDtos.AiFeedback;
+import com.english9x.analytics.results.ResultsDtos.AttemptHistoryItem;
 import com.english9x.analytics.results.ResultsDtos.AttemptResult;
 import com.english9x.analytics.results.ResultsDtos.LessonRef;
 import com.english9x.analytics.results.ResultsDtos.ProductiveFeedback;
@@ -8,13 +9,19 @@ import com.english9x.analytics.results.ResultsDtos.QuestionResult;
 import com.english9x.analytics.results.ResultsDtos.SkillScore;
 import com.english9x.analytics.results.ResultsDtos.TeacherFeedback;
 import com.english9x.analytics.results.ResultsDtos.TypeRate;
+import com.english9x.analytics.results.ResultsDtos.UnlockAiResponse;
 import com.english9x.analytics.results.ResultsDtos.Weakness;
 import com.english9x.analytics.results.ResultsRepository.Head;
+import com.english9x.analytics.results.ResultsRepository.TestMeta;
 import com.english9x.billing.api.Entitlements;
 import com.english9x.grading.api.AttemptSolutions;
 import com.english9x.grading.api.DisplayedScores;
 import com.english9x.org.api.CurrentContextHolder;
+import com.english9x.platform.jobs.api.JobQueue;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,18 +31,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The results screen of the learner (F38). It READS the outcome of grading and never grades: the score shown of a skill is the one {@link DisplayedScores} picks (the rule of the
- * teacher's queue), the right and wrong of a question come from the scorer of the automatic scoring, the feedback is what the AI and the teachers stored.
- *
- * <p><b>The key is shown after, never before.</b> Only the attempt's owner reads it (anybody else, or a made-up id, finds "not found": the row is not visible to them). While the
- * attempt is IN_PROGRESS the answer is 409 and nothing of the test; once SUBMITTED but not yet scored (the late-sync grace is running: an answer can still arrive, so a key shown
- * now could be used to tune it) the answer is the head with {@code state = SCORING} and nothing else. The solution side is read from the grader's side of the database only for an
- * attempt that was scored ({@link AttemptSolutions}).
+ * The results screen of the learner (F38), exam attempt history, and manual AI-grading trigger once a user activates a user-scoped AI package.
  */
 @Service
 class ResultsService {
@@ -43,15 +45,22 @@ class ResultsService {
     private final ResultsRepository repo;
     private final AttemptSolutions solutions;
     private final Entitlements entitlements;
+    private final JobQueue jobs;
+    private final ObjectMapper json;
     private final Clock clock;
+    private final Duration grace;
     private final int recommendationCount;
 
-    ResultsService(ResultsRepository repo, AttemptSolutions solutions, Entitlements entitlements, Clock clock,
+    ResultsService(ResultsRepository repo, AttemptSolutions solutions, Entitlements entitlements, JobQueue jobs, ObjectMapper json, Clock clock,
+            @Value("${e9x.exam.late-sync-grace:2m}") Duration grace,
             @Value("${e9x.results.recommendation-count:3}") int recommendationCount) {
         this.repo = repo;
         this.solutions = solutions;
         this.entitlements = entitlements;
+        this.jobs = jobs;
+        this.json = json;
         this.clock = clock;
+        this.grace = grace;
         this.recommendationCount = recommendationCount;
     }
 
@@ -66,12 +75,20 @@ class ResultsService {
         if (!"SUBMITTED".equals(head.status())) {
             throw ResultsProblems.notSubmitted();
         }
+        Instant now = clock.instant();
+        boolean hasActiveAi = entitlements.hasActiveAi(user, now);
+        String aiStatus = repo.aiState(attemptId).orElse(null);
+        TestMeta meta = head.testVersionId() == null
+                ? new TestMeta(null, null)
+                : repo.testMeta(List.of(head.testVersionId())).getOrDefault(head.testVersionId(), new TestMeta(null, null));
         if (!repo.graded(attemptId)) {
-            return new AttemptResult(head.id(), "SCORING", head.examCode(), head.interrupted(), head.submittedAt(), List.of(), List.of(), List.of());
+            return new AttemptResult(head.id(), "SCORING", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
+                    aiStatus, hasActiveAi, List.of(), List.of(), List.of());
         }
         Optional<List<AttemptSolutions.Item>> items = solutions.of(attemptId, user, head.orgId());
         if (items.isEmpty()) {
-            return new AttemptResult(head.id(), "SCORING", head.examCode(), head.interrupted(), head.submittedAt(), List.of(), List.of(), List.of());
+            return new AttemptResult(head.id(), "SCORING", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
+                    aiStatus, hasActiveAi, List.of(), List.of(), List.of());
         }
         Map<String, String> names = repo.typeNames();
         List<QuestionResult> questions = new ArrayList<>();
@@ -80,10 +97,59 @@ class ResultsService {
                     i.earned(), i.max(), i.answer(), i.correctAnswer(), i.explanation(), i.transcript()));
         }
         List<SkillScore> skills = skills(attemptId);
-        return new AttemptResult(head.id(), "READY", head.examCode(), head.interrupted(), head.submittedAt(), skills, questions, feedback(attemptId));
+        return new AttemptResult(head.id(), "READY", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
+                aiStatus, hasActiveAi, skills, questions, feedback(attemptId));
     }
 
-    /** One entry per skill of the attempt, then the aggregate (TOTAL / OVERALL) when there is one; a skill with no score yet is PENDING. */
+    @Transactional(readOnly = true)
+    public List<AttemptHistoryItem> history(String exam) {
+        UUID user = me();
+        String examCode = exam == null || exam.isBlank() ? null : exam.trim();
+        List<Head> heads = repo.submittedAttempts(user, examCode, 50);
+        if (heads.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> versionIds = heads.stream().map(Head::testVersionId).filter(java.util.Objects::nonNull).distinct().toList();
+        Map<UUID, TestMeta> metas = repo.testMeta(versionIds);
+        List<AttemptHistoryItem> out = new ArrayList<>();
+        for (Head h : heads) {
+            TestMeta m = h.testVersionId() == null ? new TestMeta(null, null) : metas.getOrDefault(h.testVersionId(), new TestMeta(null, null));
+            boolean isGraded = repo.graded(h.id());
+            String aiStatus = repo.aiState(h.id()).orElse(null);
+            List<SkillScore> sk = isGraded ? skills(h.id()) : List.of();
+            out.add(new AttemptHistoryItem(h.id(), h.testVersionId(), h.examCode(), m.variant(), m.title(), h.submittedAt(), h.submitReason(),
+                    h.interrupted(), isGraded, aiStatus, sk));
+        }
+        return out;
+    }
+
+    @Transactional
+    public UnlockAiResponse unlockAi(UUID attemptId) {
+        UUID user = me();
+        Head head = repo.head(attemptId, user).orElseThrow(ResultsProblems::notFound);
+        if (!"SUBMITTED".equals(head.status()) || head.submittedAt() == null) {
+            throw ResultsProblems.notSubmitted();
+        }
+        Instant now = clock.instant();
+        if (head.orgId() == null && !entitlements.hasActiveAi(user, now)) {
+            throw ResultsProblems.aiPackageRequired();
+        }
+        Optional<String> state = repo.aiState(attemptId);
+        if (state.isPresent() && "DONE".equals(state.get())) {
+            return new UnlockAiResponse(attemptId, false, "Bài thi này đã được AI chấm xong.");
+        }
+        Instant gradeAfter = head.submittedAt().plus(grace);
+        Instant runAt = now.isAfter(gradeAfter) ? now : gradeAfter;
+        ObjectNode payload = json.createObjectNode();
+        payload.put("attemptId", head.id().toString());
+        payload.put("userId", user.toString());
+        if (head.orgId() != null) {
+            payload.put("orgId", head.orgId().toString());
+        }
+        jobs.enqueueOnce("ai_grade", payload, runAt, "manual-ai:" + head.id() + ":" + now.getEpochSecond());
+        return new UnlockAiResponse(attemptId, true, "Đã gửi yêu cầu AI chấm bài Writing & Speaking!");
+    }
+
     private List<SkillScore> skills(UUID attemptId) {
         List<ResultsRepository.Stored> stored = repo.scores(attemptId);
         Map<String, DisplayedScores.Candidate> chosen = DisplayedScores.select(stored.stream().filter(s -> s.scaled() != null).map(ResultsRepository.Stored::candidate).toList());
@@ -101,7 +167,6 @@ class ResultsService {
                 ResultsRepository.Stored s = byKey.get(skill + "/" + c.kind() + "/" + c.source());
                 row = new SkillScore(skill, aggregate, c.scaled(), s.raw(), s.rawMax(), c.kind(), c.source());
             } else {
-                // points without a converted score (no published table): shown as the raw points, labelled by the row they come from; or nothing yet
                 Optional<ResultsRepository.Stored> raw = stored.stream().filter(s -> s.skill().equals(skill)).findFirst();
                 row = raw.map(s -> new SkillScore(skill, aggregate, null, s.raw(), s.rawMax(), s.kind(), s.source()))
                         .orElseGet(() -> new SkillScore(skill, aggregate, null, null, null, "PENDING", null));
@@ -137,7 +202,6 @@ class ResultsService {
         Set<UUID> refused = new java.util.HashSet<>();
         List<String> candidates = rates.stream().filter(t -> t.rate() < 1.0).map(TypeRate::typeCode).toList();
         for (ResultsRepository.Lesson l : repo.methodLessons(examCode, candidates, now)) {
-            // the database answer already holds only courses the person is entitled to; the gate of the platform confirms each course (one rule for learning access)
             boolean ok = allowed.contains(l.courseId()) || (!refused.contains(l.courseId()) && entitlements.activeFor(user, l.courseId(), now));
             (ok ? allowed : refused).add(l.courseId());
             if (ok) {

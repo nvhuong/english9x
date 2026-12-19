@@ -1,0 +1,92 @@
+{
+  "code": "TOEFL_R_PROSE_SUMMARY",
+  "content": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TOEFL iBT Reading prose summary (choose 3 of 6)",
+    "type": "object",
+    "properties": {
+      "introductorySentence": {
+        "title": "Introductory thesis sentence",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "pattern": "\\S"
+      },
+      "stem": {
+        "title": "Directions",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "pattern": "\\S"
+      },
+      "selectCount": {
+        "title": "How many summary statements to select",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      },
+      "options": {
+        "title": "Candidate summary statements",
+        "type": "array",
+        "minItems": 5,
+        "maxItems": 6,
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "title": "Option key",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,4}$"
+            },
+            "text": {
+              "title": "Option text",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "key",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "introductorySentence",
+      "stem",
+      "selectCount",
+      "options"
+    ],
+    "additionalProperties": false
+  },
+  "answerKey": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Correct options",
+    "type": "object",
+    "properties": {
+      "slots": {
+        "title": "Accepted options",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,4}$"
+          }
+        }
+      }
+    },
+    "required": [
+      "slots"
+    ],
+    "additionalProperties": false
+  }
+}

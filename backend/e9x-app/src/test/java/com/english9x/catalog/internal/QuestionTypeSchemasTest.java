@@ -35,16 +35,23 @@ class QuestionTypeSchemasTest {
 
     static final ObjectMapper JSON = new ObjectMapper();
     static final Pattern SEED_ROW = Pattern.compile(
-            "\\(\\s*'([A-Z0-9_]+)',\\s*'(TOEIC|IELTS)',\\s*'([A-Z0-9_]+)',\\s*'([A-Z_]+)',\\s*'(?:[^']|'')*',\\s*'([A-Z0-9_]+)'\\)", Pattern.DOTALL);
+            "\\(\\s*'([A-Z0-9_]+)',\\s*'(TOEIC|TOEIC_SW|IELTS|TOEFL|VSTEP|APTIS)',\\s*'([A-Z0-9_]+)',\\s*'([A-Z_]+)',\\s*'(?:[^']|'')*',\\s*'([A-Z0-9_]+)'\\)", Pattern.DOTALL);
 
-    /** The rows of the seed migration, in file order. */
+    /** The rows of the seed migrations, in file order. */
     static List<QuestionTypeCatalog.TypeRow> seededRows() throws IOException {
         String sql = Files.readString(Path.of("src/main/resources/db/migration/V202611100002__catalog_seed_ielts_toeic.sql"), StandardCharsets.UTF_8);
         String block = sql.substring(sql.indexOf("INSERT INTO question_types"), sql.indexOf("-- ---- aggregate score functions"));
+        String extra1 = Files.readString(Path.of("src/main/resources/db/migration/V202612190001__expand_exam_question_types.sql"), StandardCharsets.UTF_8);
+        String extra2 = Files.readString(Path.of("src/main/resources/db/migration/V202612190003__expand_all_exams_catalog.sql"), StandardCharsets.UTF_8);
+        String block2 = extra2.substring(extra2.indexOf("INSERT INTO question_types"), extra2.indexOf("-- 5. Seed aggregate score functions"));
+        String extra3 = Files.readString(Path.of("src/main/resources/db/migration/V202612190009__toeic_complete_types_and_media.sql"), StandardCharsets.UTF_8);
+        String block3 = extra3.substring(extra3.indexOf("INSERT INTO question_types"));
         List<QuestionTypeCatalog.TypeRow> rows = new ArrayList<>();
-        Matcher m = SEED_ROW.matcher(block);
-        while (m.find()) {
-            rows.add(new QuestionTypeCatalog.TypeRow(m.group(1), m.group(2), m.group(3), m.group(4), Optional.of(m.group(5))));
+        for (String chunk : List.of(block, extra1, block2, block3)) {
+            Matcher m = SEED_ROW.matcher(chunk);
+            while (m.find()) {
+                rows.add(new QuestionTypeCatalog.TypeRow(m.group(1), m.group(2), m.group(3), m.group(4), Optional.of(m.group(5))));
+            }
         }
         return rows;
     }
@@ -60,11 +67,16 @@ class QuestionTypeSchemasTest {
     @Test
     void everySeededTypeHasValidSchemas() throws IOException {
         List<QuestionTypeCatalog.TypeRow> rows = seededRows();
-        assertEquals(31, rows.size(), "the spec lists 8 TOEIC + 6 IELTS Listening + 11 IELTS Reading + 3 Writing + 3 Speaking types");
-        assertEquals(8, rows.stream().filter(r -> r.examCode().equals("TOEIC")).count());
+        assertEquals(93, rows.size(), "16 TOEIC + 8 TOEIC_SW + 27 IELTS + 18 TOEFL + 12 VSTEP + 12 APTIS = 93 types");
+        assertEquals(16, rows.stream().filter(r -> r.examCode().equals("TOEIC")).count());
+        assertEquals(8, rows.stream().filter(r -> r.examCode().equals("TOEIC_SW")).count());
+        assertEquals(27, rows.stream().filter(r -> r.examCode().equals("IELTS")).count());
+        assertEquals(18, rows.stream().filter(r -> r.examCode().equals("TOEFL")).count());
+        assertEquals(12, rows.stream().filter(r -> r.examCode().equals("VSTEP")).count());
+        assertEquals(12, rows.stream().filter(r -> r.examCode().equals("APTIS")).count());
         QuestionTypeCatalog catalog = catalog();
         SchemaValidatorImpl validator = new SchemaValidatorImpl(catalog);
-        assertEquals(31, catalog.all().size());
+        assertEquals(93, catalog.all().size());
         for (QuestionTypeCatalog.TypeRow r : rows) {
             QuestionTypeDef def = catalog.get(r.code());
             assertEquals(InteractionKind.valueOf(r.kind()), def.kind(), r.code());
@@ -88,7 +100,7 @@ class QuestionTypeSchemasTest {
     @Test
     void thereIsNoSchemaFileWithoutAType() throws IOException {
         Map<String, SchemaFiles.SchemaFile> files = new SchemaFiles("classpath*:catalog/question-types/*.schema.json").load();
-        assertEquals(31, files.size());
+        assertEquals(93, files.size());
         assertEquals(seededRows().stream().map(QuestionTypeCatalog.TypeRow::code).sorted().toList(), files.keySet().stream().sorted().toList());
     }
 
@@ -210,6 +222,13 @@ class QuestionTypeSchemasTest {
         assertEquals(List.of("answerKey.slots[0][0]"), paths(check("IELTS_L_PLAN_MAP_DIAGRAM_LABELLING", content, "{\"slots\":[[\"F\"]]}")));
     }
 
+    @Test
+    void orderingNeedsOnePositionPerStepFromTheItems() throws IOException {
+        String content = "{\"items\":[{\"key\":\"A\",\"text\":\"step 1\"},{\"key\":\"B\",\"text\":\"step 2\"},{\"key\":\"C\",\"text\":\"step 3\"}]}";
+        assertEquals(List.of(), check("IELTS_R_FLOW_CHART_ORDERING", content, "{\"slots\":[[\"B\"],[\"C\"],[\"A\"]]}"));
+        assertEquals(List.of("answerKey.slots[2][0]"), paths(check("IELTS_R_FLOW_CHART_ORDERING", content, "{\"slots\":[[\"B\"],[\"C\"],[\"Z\"]]}")));
+    }
+
     // ---- the exam room never receives the solution side (I4) -------------------------------------------------------------------------
 
     /** Names a learner must not see before submitting. Lower-cased, compared exactly and as a prefix ("correctOption", "answerText"). */
@@ -237,7 +256,7 @@ class QuestionTypeSchemasTest {
     @Test
     void noContentSchemaDeclaresASolutionField() throws IOException {
         Map<String, SchemaFiles.SchemaFile> files = new SchemaFiles("classpath*:catalog/question-types/*.schema.json").load();
-        assertEquals(31, files.size());
+        assertEquals(93, files.size());
         List<String> offenders = new ArrayList<>();
         for (SchemaFiles.SchemaFile f : files.values()) {
             List<String> names = new ArrayList<>();
@@ -269,7 +288,7 @@ class QuestionTypeSchemasTest {
                 assertTrue(f.answerKey().path("properties").has("transcript"), f.code() + " has audio but no transcript in its solution side");
             }
         }
-        assertEquals(10, listening, "6 IELTS Listening + TOEIC Parts 1-4");
+        assertEquals(26, listening, "8 TOEIC L&R + 7 IELTS L + 5 TOEFL L + 3 VSTEP L + 3 APTIS L = 26 listening types");
     }
 
     @Test

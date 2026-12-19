@@ -44,26 +44,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * AI grading of the Writing and Speaking of a submitted attempt (spec 10.3; F34, F37).
- *
- * <p><b>Nothing the caller says is believed.</b> The ids are a hint (an event, a job payload): they choose the session of the grader, whose policies show only the SUBMITTED
- * attempt of exactly that person and organisation. The owner, the exam, the test version and the answers are read back from rows.
- *
- * <p><b>Not before the late-sync grace</b>, like the automatic scoring; the job is queued for the end of it.
- *
- * <p><b>The grading skill is read as {@code e9x_grader}</b> (decision of P2.1-fix1 M3): the published skill of English9x or of the attempt's organisation. The learner's own role
- * reads none.
- *
- * <p><b>Idempotent, resumable.</b> Each response's evaluation is stored as soon as the model answered ({@code ai_evaluations}, one per question), so a retry after a failure
- * asks only for what is missing. The scores and the DONE state are written together; a second run finds DONE and only repeats the (idempotent) announcement.
- *
- * <p><b>Mode.</b> TEACHER: nothing here. AI: the AI score is OFFICIAL. BOTH: PRELIMINARY (the teacher's will replace it). The emergency limit
- * {@code e9x.grading.ai.per-user-daily-limit} (0 = off) sends the attempt to the teachers' queue (state TEACHER_QUEUE) instead of the AI, counted over the last 24 hours in the
- * attempt's context.
+ * Personal / B2C attempts require an active user-scoped AI package ({@code ai_entitlements} on {@code user_id}), which applies across all courses of that user.
  */
 @Component
 class AiGradingService {
 
-    enum Outcome { NOT_ELIGIBLE, GRACE_NOT_OVER, NOT_AI, TEACHER_QUEUE, DONE, ALREADY_DONE }
+    enum Outcome { NOT_ELIGIBLE, GRACE_NOT_OVER, NOT_AI, AI_LOCKED, TEACHER_QUEUE, DONE, ALREADY_DONE }
 
     private static final Logger LOG = LoggerFactory.getLogger(AiGradingService.class);
 
@@ -112,28 +98,27 @@ class AiGradingService {
         return a.submittedAt().plus(grace);
     }
 
-    /** True when the attempt sat a Writing or Speaking section (the only ones this job has work for). */
     boolean hasWritingOrSpeaking(Attempt a) {
         return grader.read(a.userId(), a.orgId(), j -> store.sectionSkills(j, a.id()).values().stream().anyMatch(s -> "WRITING".equals(s) || "SPEAKING".equals(s)));
     }
 
-    /** @throws AiGradingException when the model could not be had; the evaluations stored so far stay */
     Outcome grade(UUID attemptId, UUID userIdHint, UUID orgIdHint) {
         Optional<Attempt> found = find(attemptId, userIdHint, orgIdHint);
         if (found.isEmpty()) {
             return Outcome.NOT_ELIGIBLE;
         }
         Attempt a = found.get();
-        if (clock.instant().isBefore(gradeAfter(a))) {
+        Instant now = clock.instant();
+        if (now.isBefore(gradeAfter(a))) {
             return Outcome.GRACE_NOT_OVER;
         }
         Optional<String> state = grader.read(a.userId(), a.orgId(), j -> store.state(j, a.id()));
-        if (state.isPresent() && !"AI_FAILED".equals(state.get())) {
+        if (state.isPresent() && !"AI_FAILED".equals(state.get()) && !"AI_LOCKED".equals(state.get())) {
             if ("DONE".equals(state.get())) {
                 announcer.announce(a.userId(), a.orgId(), a.id());
                 return Outcome.ALREADY_DONE;
             }
-            teachers.enqueue(a, GradingQueueService.Reason.AI_LIMIT); // the limit routed it; the item is made once (a retry after a failed first try finds it)
+            teachers.enqueue(a, GradingQueueService.Reason.AI_LIMIT);
             return Outcome.TEACHER_QUEUE;
         }
         GradingMode mode = mode(a);
@@ -154,8 +139,17 @@ class AiGradingService {
         if (items.isEmpty()) {
             return Outcome.NOT_AI;
         }
-        if (dailyLimit > 0 && state.isEmpty()) {
-            int used = grader.read(a.userId(), a.orgId(), j -> store.aiAttemptsSince(j, a.userId(), clock.instant().minus(Duration.ofHours(24))));
+        // User-scoped AI gate: personal / B2C attempts require an active AI package bound to user_id
+        if (a.orgId() == null) {
+            boolean entitledToAi = Boolean.TRUE.equals(grader.read(a.userId(), null, j -> store.hasActiveAi(j, a.userId(), a.submittedAt(), now)));
+            if (!entitledToAi) {
+                grader.write(a.userId(), null, j -> store.markLocked(j, a));
+                LOG.info("attempt {}: user {} has no active AI package; marked AI_LOCKED", a.id(), a.userId());
+                return Outcome.AI_LOCKED;
+            }
+        }
+        if (dailyLimit > 0 && (state.isEmpty() || "AI_LOCKED".equals(state.orElse(null)))) {
+            int used = grader.read(a.userId(), a.orgId(), j -> store.aiAttemptsSince(j, a.userId(), now.minus(Duration.ofHours(24))));
             if (used >= dailyLimit) {
                 grader.write(a.userId(), a.orgId(), j -> store.routeToTeachers(j, a));
                 teachers.enqueue(a, GradingQueueService.Reason.AI_LIMIT);
@@ -164,24 +158,24 @@ class AiGradingService {
             }
         }
 
-        Map<java.util.UUID, Double> bands = new LinkedHashMap<>(grader.read(a.userId(), a.orgId(), j -> store.evaluated(j, a.id())));
+        Map<UUID, Double> bands = new LinkedHashMap<>(grader.read(a.userId(), a.orgId(), j -> store.evaluated(j, a.id())));
         Map<String, Optional<Skill>> skills = new LinkedHashMap<>();
         for (Item item : items) {
             if (bands.containsKey(item.questionId())) {
-                continue; // evaluated by an earlier run
+                continue;
             }
             bands.put(item.questionId(), evaluate(a, item, skills));
         }
 
         String kind = mode == GradingMode.BOTH ? "PRELIMINARY" : "OFFICIAL";
-        Map<String, double[]> perSkill = new LinkedHashMap<>(); // skill -> {sum of band * points, sum of points}
+        Map<String, double[]> perSkill = new LinkedHashMap<>();
         for (Item item : items) {
             double[] acc = perSkill.computeIfAbsent(skillOfSection.get(item.sectionCode()), k -> new double[2]);
             acc[0] += bands.get(item.questionId()) * item.points();
             acc[1] += item.points();
         }
         grader.write(a.userId(), a.orgId(), j -> {
-            perSkill.forEach((skill, acc) -> store.insertScore(j, a, skill, kind, Bands.nearestHalf(acc[1] == 0 ? 0 : acc[0] / acc[1])));
+            perSkill.forEach((skill, acc) -> store.insertScore(j, a, skill, kind, Bands.roundForExam(a.examCode(), acc[1] == 0 ? 0 : acc[0] / acc[1])));
             store.markDone(j, a);
             return null;
         });
@@ -189,7 +183,6 @@ class AiGradingService {
         return Outcome.DONE;
     }
 
-    /** Asks the model about one response (or scores a blank one 0 without asking) and stores the evaluation. @return its band */
     private double evaluate(Attempt a, Item item, Map<String, Optional<Skill>> skills) {
         Optional<Response> response = response(item);
         if (response.isEmpty()) {
@@ -263,7 +256,6 @@ class AiGradingService {
                 throw e;
             }
         }
-        // the member left the organisation since: its policy is not theirs to read, the policy of the exam decides (the AI itself needs no membership)
         LOG.warn("attempt {}: the learner is no longer a member of the organisation of the attempt; the policy of the exam decides the grading mode", a.id());
         try (CurrentContextHolder.Scope ignored = CurrentContextHolder.bind(a.userId(), null)) {
             return primary.execute(st -> policies.resolve(a.examCode(), Optional.empty(), Optional.of(a.testVersionId())));

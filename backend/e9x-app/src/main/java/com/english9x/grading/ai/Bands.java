@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** The band of an answer: the mean of its criterion scores, to the nearest half (IELTS rule: .25 goes up to .5, .75 to the next whole band). */
+/** The band / scaled score of an answer across all 6 supported exam systems. */
 public final class Bands {
 
     private Bands() {}
@@ -26,5 +26,16 @@ public final class Bands {
 
     public static double nearestHalf(double v) {
         return BigDecimal.valueOf(v * 2).setScale(0, RoundingMode.HALF_UP).doubleValue() / 2;
+    }
+
+    /** Rounds a weighted skill mean to the official step of the exam (integer for TOEFL/APTIS, multiple of 10 for TOEIC_SW, 0.5 for IELTS/VSTEP). */
+    public static double roundForExam(String examCode, double v) {
+        if ("TOEFL".equals(examCode) || "APTIS".equals(examCode)) {
+            return BigDecimal.valueOf(v).setScale(0, RoundingMode.HALF_UP).doubleValue();
+        }
+        if ("TOEIC_SW".equals(examCode)) {
+            return BigDecimal.valueOf(v / 10.0).setScale(0, RoundingMode.HALF_UP).doubleValue() * 10.0;
+        }
+        return nearestHalf(v);
     }
 }

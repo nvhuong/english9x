@@ -23,6 +23,8 @@ final class OrderAdminDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String code,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "PENDING_PAYMENT, CONFIRMED, REJECTED or EXPIRED") String status,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long amountVnd,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "COURSE or AI") String planKind,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "True when this order unlocks all English9x courses") boolean allCourses,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int planMonths,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
             @Schema(nullable = true) Instant confirmedAt,

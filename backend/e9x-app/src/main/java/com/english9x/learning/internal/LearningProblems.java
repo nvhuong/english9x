@@ -18,6 +18,11 @@ final class LearningProblems {
         return of(HttpStatus.FORBIDDEN, "learning-not-entitled", "No access", "You do not hold a plan that includes this course.");
     }
 
+    static ErrorResponseException aiPackageRequired() {
+        return of(HttpStatus.FORBIDDEN, "ai-package-required", "AI package required",
+                "Bạn cần mua Gói AI (gắn theo tài khoản) để sử dụng AI chấm Writing & Speaking.");
+    }
+
     static ErrorResponseException locked() {
         return of(HttpStatus.CONFLICT, "learning-locked", "Locked", "Finish the earlier lessons of the course first.");
     }

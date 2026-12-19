@@ -13,7 +13,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<ThemeMode>(getThemeMode);
   return (
-    <div role="group" aria-label={t('theme.label')} className={cn('inline-flex items-center gap-1', className)}>
+    <div role="group" aria-label={t('theme.label')} className={cn('inline-flex items-center gap-0.5 rounded-xl border border-line bg-sunken p-0.5', className)}>
       {MODES.map(({ mode, icon }) => (
         <button
           key={mode}
@@ -23,7 +23,10 @@ export function ThemeSwitch({ className }: { className?: string }) {
             setThemeMode(mode);
             setCurrent(mode);
           }}
-          className={cn('min-h-8 min-w-8 rounded-sm border px-2 text-sm font-semibold', current === mode ? 'border-primary bg-primary text-on-primary' : 'border-edge bg-surface text-ink')}
+          className={cn(
+            'min-h-8 min-w-8 cursor-pointer rounded-lg px-2 text-sm font-bold transition-all duration-150',
+            current === mode ? 'bg-primary text-on-primary shadow-xs' : 'bg-transparent text-ink hover:bg-surface',
+          )}
         >
           <span aria-hidden="true">{icon}</span>
           <span className="sr-only">{t(`theme.${mode}`)}</span>

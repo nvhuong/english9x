@@ -1,0 +1,11 @@
+{
+  "content": {
+    "topic": "Airport Gate Announcement",
+    "readingText": "Welcome aboard SkyViet Flight 218 with nonstop service to Tokyo.",
+    "prepareSeconds": 45,
+    "speakSeconds": 45
+  },
+  "answerKey": {
+    "sampleAnswer": "Well-structured Band C1 / Level 8 spoken response addressing every prompt fluently."
+  }
+}

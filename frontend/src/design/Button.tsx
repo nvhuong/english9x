@@ -15,16 +15,16 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  accent: 'bg-accent text-on-accent hover:bg-accent-hover',
-  secondary: 'bg-surface text-ink border border-edge hover:bg-sunken',
+  primary: 'bg-primary text-on-primary shadow-sm hover:bg-primary-hover hover:shadow-pop',
+  accent: 'bg-accent text-on-accent shadow-sm hover:bg-accent-hover hover:shadow-hover',
+  secondary: 'bg-surface text-ink border border-edge shadow-xs hover:bg-sunken hover:border-primary',
   ghost: 'bg-transparent text-primary hover:bg-sunken',
   danger: 'bg-danger-bg text-danger border border-danger hover:bg-surface',
 };
 const sizes: Record<ButtonSize, string> = {
-  sm: 'min-h-8 px-3 text-sm',
-  md: 'min-h-10 px-4 text-base',
-  lg: 'min-h-12 px-6 text-lg',
+  sm: 'min-h-8 px-3.5 text-sm rounded-lg',
+  md: 'min-h-10 px-4.5 text-sm sm:text-base rounded-xl',
+  lg: 'min-h-12 px-6 text-base sm:text-lg rounded-2xl',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -40,8 +40,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading || undefined}
       aria-disabled={asChild && (disabled || loading) ? true : undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md font-semibold no-underline transition-colors',
-        'disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex cursor-pointer items-center justify-center gap-2 font-bold no-underline transition-all duration-150 active:scale-[0.98]',
+        'disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100',
         variants[variant],
         sizes[size],
         className,

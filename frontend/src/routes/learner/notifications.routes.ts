@@ -7,7 +7,6 @@ import { defineRoutes } from '../../app/routeTypes';
 export default defineRoutes([
   {
     path: 'notifications',
-    nav: { labelKey: 'nav.title', ns: 'notifications', order: 800 },
     lazy: async () => ({ Component: (await import('../../features/notifications/NotificationsPage')).default }),
   },
   {

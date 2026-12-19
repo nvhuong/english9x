@@ -1,0 +1,11 @@
+{
+  "expectedErrorPath": "content.referenceSchedule",
+  "content": {
+    "topic": "Answer questions from a conference attendee using the schedule.",
+    "questions": [
+      "Where is the UX Clinic held?",
+      "Which afternoon session covers security?"
+    ]
+  },
+  "answerKey": {}
+}

@@ -1,9 +1,9 @@
 /*
- * Design tokens "Bàn học biên tập" (spec §14). The ONLY place raw colours live.
- * Components use token utilities (bg-paper, text-ink, border-line ...), never hex or Tailwind palette colours.
+ * Design tokens — English9x Minimalist Calm Studio. The ONLY place raw colours live.
+ * Palette discipline: 90% neutral slate/white surfaces + 1 calm Royal Blue primary + semantic status only (no rainbow noise).
  * Light is the default; dark is `data-theme="dark"` on <html> (set by src/design/theme.ts, pre-paint by public/theme-init.js).
- * `data-surface="exam"` re-skins a subtree neutral and minimal for the exam room. Contrast pairs are verified numerically
- * (src/design/tokens.test.ts parses this file): keep the names used there.
+ * `data-surface="exam"` re-skins a subtree clean and distraction-free for the exam room.
+ * Contrast pairs are verified numerically (src/design/tokens.test.ts parses this file): keep the names used there.
  */
 @import 'tailwindcss';
 @import './fonts.css';
@@ -11,119 +11,144 @@
 @theme static {
   --color-*: initial; /* drop Tailwind's default palette: only tokens below exist */
 
-  /* surfaces */
-  --color-paper: #fbfaf8;
+  /* surfaces — calm neutral daylight (slate-50 / pure white / slate-100) */
+  --color-paper: #f8fafc;
   --color-surface: #ffffff;
-  --color-sunken: #f4f1ea;
-  /* text */
-  --color-ink: #111e38;
-  --color-muted: #4d576e;
-  /* lines: line = decoration, edge = boundaries of controls (>= 3:1) */
-  --color-line: #e8e2d5;
-  --color-edge: #766d5b;
-  /* brand */
-  --color-primary: #193564;
-  --color-primary-hover: #0f2347;
+  --color-sunken: #f1f5f9;
+  /* text — crisp deep slate */
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  /* lines: line = subtle neutral divider, edge = boundaries of controls (>= 3:1) */
+  --color-line: #e2e8f0;
+  --color-edge: #64748b;
+  /* single unified brand primary — Royal Blue + dignified deep-slate accent (no hot pink) */
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
   --color-on-primary: #ffffff;
-  --color-accent: #c73824;
-  --color-accent-hover: #a82a19;
+  --color-accent: #0f172a;
+  --color-accent-hover: #1e293b;
   --color-on-accent: #ffffff;
-  --color-focus: #c73824;
-  /* status (fg on its own subtle bg) */
-  --color-success: #1b5e34;
-  --color-success-bg: #dcefd6;
-  --color-warning: #6f4300;
-  --color-warning-bg: #ffe7b3;
-  --color-danger: #9c2217;
-  --color-danger-bg: #fbdcd3;
-  --color-info: #1d3461;
-  --color-info-bg: #dae5f8;
-  /* editorial highlights: tip box (marker yellow) and trap box (coral) */
-  --color-tip: #3d3200;
-  --color-tip-bg: #fff0a3;
-  --color-trap: #6e1f12;
-  --color-trap-bg: #fbdcd3;
+  --color-focus: #1d4ed8;
+  /* semantic status only */
+  --color-success: #047857;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #92400e;
+  --color-warning-bg: #fef3c7;
+  --color-danger: #be123c;
+  --color-danger-bg: #ffe4e6;
+  --color-info: #1d4ed8;
+  --color-info-bg: #eff6ff;
+  /* harmonized subtle tokens (mapped to calm neutral / soft primary instead of rainbow pastels) */
+  --color-mint: #047857;
+  --color-mint-bg: #ecfdf5;
+  --color-violet: #1d4ed8;
+  --color-violet-bg: #eff6ff;
+  --color-sky: #334155;
+  --color-sky-bg: #f1f5f9;
+  --color-peach: #334155;
+  --color-peach-bg: #f1f5f9;
+  --color-lime: #334155;
+  --color-lime-bg: #f1f5f9;
+  /* editorial highlights: tip box (soft blue) and trap box (soft rose) */
+  --color-tip: #1e40af;
+  --color-tip-bg: #eff6ff;
+  --color-trap: #9f1239;
+  --color-trap-bg: #ffe4e6;
   /* reading-passage highlighter */
-  --color-mark: #17254a;
-  --color-mark-bg: #ffe66d;
+  --color-mark: #0f172a;
+  --color-mark-bg: #fef08a;
   /* exam clock states */
-  --color-clock-warn: #6f4300;
-  --color-clock-warn-bg: #ffe7b3;
+  --color-clock-warn: #92400e;
+  --color-clock-warn-bg: #fef3c7;
   --color-clock-danger: #ffffff;
-  --color-clock-danger-bg: #a8271a;
+  --color-clock-danger-bg: #be123c;
 
   --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Lora', ui-serif, Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.875rem;
-  --shadow-card: 0 1px 0 var(--color-line), 0 8px 24px -16px rgb(23 37 74 / 0.35);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 16px -8px rgb(15 23 42 / 0.08);
+  --shadow-hover: 0 4px 12px rgb(15 23 42 / 0.07), 0 12px 24px -10px rgb(15 23 42 / 0.12);
+  --shadow-pop: 0 4px 14px -3px rgb(29 78 216 / 0.24);
   --spacing: 0.25rem;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-paper: #101829;
-  --color-surface: #172139;
+  --color-paper: #0f172a;
+  --color-surface: #1e293b;
   --color-sunken: #0b1120;
-  --color-ink: #eef0f6;
-  --color-muted: #a9b3cc;
-  --color-line: #2c3857;
-  --color-edge: #8391b3;
-  --color-primary: #9db8f5;
-  --color-primary-hover: #b9ceff;
-  --color-on-primary: #0b1120;
-  --color-accent: #ff8a73;
-  --color-accent-hover: #ffa493;
-  --color-on-accent: #1d0a05;
-  --color-focus: #ffa493;
-  --color-success: #8fd9a6;
-  --color-success-bg: #153524;
-  --color-warning: #ffd27a;
-  --color-warning-bg: #3d2d08;
-  --color-danger: #ffb0a2;
-  --color-danger-bg: #4a1d16;
-  --color-info: #b9ceff;
-  --color-info-bg: #1b2c52;
-  --color-tip: #fff0a3;
-  --color-tip-bg: #3f3711;
-  --color-trap: #ffd3c8;
-  --color-trap-bg: #4a241c;
-  --color-mark: #fff6c2;
-  --color-mark-bg: #5a4c0a;
-  --color-clock-warn: #ffd27a;
-  --color-clock-warn-bg: #3d2d08;
+  --color-ink: #f8fafc;
+  --color-muted: #cbd5e1;
+  --color-line: #334155;
+  --color-edge: #94a3b8;
+  --color-primary: #93c5fd;
+  --color-primary-hover: #bfdbfe;
+  --color-on-primary: #0f172a;
+  --color-accent: #e2e8f0;
+  --color-accent-hover: #f8fafc;
+  --color-on-accent: #0f172a;
+  --color-focus: #93c5fd;
+  --color-success: #6ee7b7;
+  --color-success-bg: #064e3b;
+  --color-warning: #fcd34d;
+  --color-warning-bg: #3a2906;
+  --color-danger: #fda4af;
+  --color-danger-bg: #451020;
+  --color-info: #93c5fd;
+  --color-info-bg: #172554;
+  --color-mint: #6ee7b7;
+  --color-mint-bg: #064e3b;
+  --color-violet: #93c5fd;
+  --color-violet-bg: #172554;
+  --color-sky: #cbd5e1;
+  --color-sky-bg: #1e293b;
+  --color-peach: #cbd5e1;
+  --color-peach-bg: #1e293b;
+  --color-lime: #cbd5e1;
+  --color-lime-bg: #1e293b;
+  --color-tip: #bfdbfe;
+  --color-tip-bg: #172554;
+  --color-trap: #fecdd3;
+  --color-trap-bg: #451020;
+  --color-mark: #fef9c3;
+  --color-mark-bg: #524508;
+  --color-clock-warn: #fcd34d;
+  --color-clock-warn-bg: #3a2906;
   --color-clock-danger: #ffffff;
-  --color-clock-danger-bg: #b3301f;
-  --shadow-card: 0 1px 0 var(--color-line), 0 8px 24px -16px rgb(0 0 0 / 0.7);
+  --color-clock-danger-bg: #be123c;
+  --shadow-card: 0 1px 0 var(--color-line), 0 8px 20px -12px rgb(0 0 0 / 0.65);
+  --shadow-hover: 0 2px 0 var(--color-primary), 0 14px 28px -12px rgb(0 0 0 / 0.75);
+  --shadow-pop: 0 6px 18px -6px rgb(147 197 253 / 0.22);
 }
 
-/* Exam room: neutral, minimal, close to the real computer test. */
+/* Exam room: ultra-clean, crisp, minimal distraction, high legibility. */
 [data-surface='exam'] {
-  --color-paper: #f3f4f6;
+  --color-paper: #f8fafc;
   --color-surface: #ffffff;
-  --color-sunken: #e5e7eb;
-  --color-ink: #111827;
-  --color-muted: #4b5563;
-  --color-line: #d1d5db;
-  --color-edge: #6b7280;
-  --color-primary: #1f3a68;
-  --color-primary-hover: #152b4f;
+  --color-sunken: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-edge: #64748b;
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
   --color-on-primary: #ffffff;
 }
 :root[data-theme='dark'] [data-surface='exam'] {
-  --color-paper: #111318;
-  --color-surface: #1a1d24;
-  --color-sunken: #0b0d11;
-  --color-ink: #f3f4f6;
-  --color-muted: #aab1bd;
-  --color-line: #2d323c;
-  --color-edge: #8b94a5;
-  --color-primary: #9db8f5;
-  --color-primary-hover: #b9ceff;
-  --color-on-primary: #0b0d11;
+  --color-paper: #0f172a;
+  --color-surface: #1e293b;
+  --color-sunken: #0b1120;
+  --color-ink: #f8fafc;
+  --color-muted: #cbd5e1;
+  --color-line: #334155;
+  --color-edge: #94a3b8;
+  --color-primary: #93c5fd;
+  --color-primary-hover: #bfdbfe;
+  --color-on-primary: #0b1120;
 }
 
 @layer base {
@@ -133,10 +158,109 @@
     color: var(--color-ink);
     -webkit-text-size-adjust: 100%;
   }
-  body { margin: 0; background: var(--color-paper); color: var(--color-ink); line-height: 1.6; }
-  :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
   ::selection { background: var(--color-mark-bg); color: var(--color-mark); }
   .prose-reading { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.85; }
+}
+
+@layer utilities {
+  /* Calm clean neutral canvas (no rainbow aurora blobs) */
+  .bg-genz-canvas {
+    background-color: var(--color-paper);
+  }
+
+  /* Clean crisp white hero card (no pastel rainbow mesh) */
+  .bg-genz-hero-card {
+    background-color: var(--color-surface);
+  }
+
+  /* Solid dignified brand banner */
+  .bg-genz-banner {
+    background-color: var(--color-primary);
+  }
+
+  /* Solid brand squircle */
+  .bg-genz-brand {
+    background-color: var(--color-primary);
+  }
+
+  /* Calm neutral course headers (no clashing blue-green vs purple-orange stripes) */
+  .bg-track-toeic {
+    background-color: var(--color-sunken);
+  }
+  .bg-track-ielts {
+    background-color: var(--color-sunken);
+  }
+
+  /* Hide scrollbar for clean horizontal touch scrolling on mobile & iPad */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Clean card surface */
+  .card-bento {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 160ms ease, border-color 160ms ease;
+  }
+  .card-bento:hover {
+    box-shadow: var(--shadow-hover);
+  }
+
+  /* Official Virtual Exam Software Chrome Bars (WCAG AAA >= 10.5:1 contrast) */
+  .exam-bar-ielts {
+    background-color: #1e293b;
+    color: #ffffff;
+  }
+  .exam-emblem-ielts {
+    background-color: #b91c1c;
+    color: #ffffff;
+  }
+  .exam-bar-toefl {
+    background-color: #0f2942;
+    color: #ffffff;
+  }
+  .exam-bar-toeic {
+    background-color: #0f2942;
+    color: #ffffff;
+  }
+  .exam-bar-toeic-sw {
+    background-color: #1e293b;
+    color: #ffffff;
+  }
+  .exam-bar-vstep {
+    background-color: #0f2942;
+    color: #ffffff;
+  }
+  .exam-bar-aptis {
+    background-color: #1e293b;
+    color: #ffffff;
+  }
+  .exam-bar-chip {
+    background-color: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+  }
+  .exam-bar-btn {
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+  }
+  .exam-bar-btn:hover:not(:disabled) {
+    background-color: #f1f5f9;
+  }
 }
 
 /* Reduced motion: no animation or smooth scrolling, transitions collapse to instant. */

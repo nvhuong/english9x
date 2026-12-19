@@ -1,0 +1,9 @@
+{
+  "expectedErrorPath": "content.imageMediaId",
+  "content": {
+    "topic": "Describe the photograph in as much detail as you can.",
+    "prepareSeconds": 45,
+    "speakSeconds": 30
+  },
+  "answerKey": {}
+}
