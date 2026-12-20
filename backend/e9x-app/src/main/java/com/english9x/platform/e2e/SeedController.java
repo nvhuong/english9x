@@ -126,7 +126,7 @@ class SeedController {
         return Map.of("status", "verified");
     }
 
-    record OrgRequest(String name, String type) {}
+    record OrgRequest(String name, String type, Boolean reuseIfExists) {}
 
     /** An organisation (CENTER by default). Created as the table owner: the E2E fixture needs no SYS_ADMIN session for this. */
     @PostMapping("/organization")
@@ -135,6 +135,14 @@ class SeedController {
         String suffix = UUID.randomUUID().toString().substring(0, 6);
         String name = req != null && req.name() != null ? req.name() : "Org " + suffix;
         String type = req != null && req.type() != null ? req.type() : "CENTER";
+        if (req != null && Boolean.TRUE.equals(req.reuseIfExists())) {
+            var existing = db.jdbc().queryForList(
+                    "select id from organizations where name = ? and type = ? order by created_at asc limit 1",
+                    UUID.class, name, type);
+            if (!existing.isEmpty() && existing.get(0) != null) {
+                return Map.of("orgId", existing.get(0).toString(), "name", name, "type", type);
+            }
+        }
         UUID id = db.jdbc().queryForObject("insert into organizations(name, type) values (?, ?) returning id", UUID.class, name, type);
         return Map.of("orgId", id.toString(), "name", name, "type", type);
     }

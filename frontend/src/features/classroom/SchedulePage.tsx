@@ -1,8 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { useAuthStore } from '../../app/stores/auth';
+import { useContextStore } from '../../app/stores/context';
 import { Badge, Button, EmptyState, type BadgeTone } from '../../design';
 import { FormAlert } from '../auth/components';
+import { useOrgStore, writeStoredContext } from '../org/orgContext';
 import { useMySchedule, type ScheduleItem } from './queries';
 
 export const ATTENDANCE_TONE: Record<string, BadgeTone> = { PRESENT: 'success', LATE: 'warning', ABSENT: 'danger', EXCUSED: 'neutral' };
@@ -18,6 +21,17 @@ export const isHttps = (url: string | undefined): url is string => !!url && url.
 /** /schedule: my sessions of the next 60 days in the organisation of the current context, as a learner or as a teacher (F47). */
 export default function SchedulePage() {
   const { t, i18n } = useTranslation('classroom');
+  const user = useAuthStore((s) => s.user);
+  const orgId = useContextStore((s) => s.orgId);
+  const orgs = useOrgStore((s) => s.orgs);
+
+  useEffect(() => {
+    if (!orgId && orgs.length === 1 && orgs[0]) {
+      if (user?.id) writeStoredContext(user.id, orgs[0].id);
+      useContextStore.setState({ orgId: orgs[0].id });
+    }
+  }, [orgId, orgs, user]);
+
   const range = useMemo(() => {
     const from = new Date();
     from.setHours(0, 0, 0, 0);
@@ -48,6 +62,26 @@ export default function SchedulePage() {
           </span>
         </div>
       </header>
+      {!orgId && orgs.length > 1 && (
+        <div className="card-bento flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-surface p-4 text-xs">
+          <span className="font-bold text-ink">🏫 Chọn trung tâm đào tạo để xem lịch học trực tiếp &amp; link lớp học:</span>
+          <div className="flex flex-wrap gap-2">
+            {orgs.map((o) => (
+              <Button
+                key={o.id}
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  if (user?.id) writeStoredContext(user.id, o.id);
+                  useContextStore.setState({ orgId: o.id });
+                }}
+              >
+                {o.name}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       {list.isPending && <p role="status" className="text-muted">{t('schedule.loading')}</p>}
       {list.isError && (
         <div className="flex flex-col items-start gap-2">

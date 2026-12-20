@@ -11,6 +11,7 @@ export default defineRoutes([
   {
     path: 'exam-pack-import',
     role: 'AUTHOR',
+    nav: { labelKey: 'nav.examPackImport', ns: 'billing', order: 23 },
     lazy: async () => ({ Component: (await import('../../features/cms/import/ExamPackImportPage')).default }),
   },
 ]);

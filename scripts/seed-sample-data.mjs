@@ -69,7 +69,7 @@ async function getOrCreateLearner(email, displayName) {
   });
   if (res.conflict) {
     const info = await post('user-info', { email });
-    return { userId: info.id, email, password: DEFAULT_PASSWORD, existing: true };
+    return { userId: info.userId || info.id, email, password: DEFAULT_PASSWORD, existing: true };
   }
   return { userId: res.userId, email, password: DEFAULT_PASSWORD, existing: false };
 }
@@ -95,7 +95,7 @@ async function main() {
 
   // 2.1 SYS_ADMIN
   const admin = await getOrCreateLearner('admin@english9x.vn', 'Quản trị viên Hệ thống');
-  if (!admin.existing) await post('staff-grant', { userId: admin.userId, role: 'SYS_ADMIN' });
+  await post('staff-grant', { userId: admin.userId, role: 'SYS_ADMIN' }).catch(() => {});
   console.log(`✔ [SYS_ADMIN]  ${admin.email} (Quyền Quản trị viên tối cao)`);
 
   const ALL_EXAMS = ['TOEIC', 'TOEIC_SW', 'IELTS', 'TOEFL', 'VSTEP', 'APTIS'];
@@ -125,40 +125,34 @@ async function main() {
   const learner = await getOrCreateLearner('hocvien@english9x.vn', 'Hoàng Học Viên');
   console.log(`✔ [LEARNER]    ${learner.email} (Học viên mẫu)`);
 
-  // 3. Tạo Tổ chức B2B mẫu
+  // 3. Tạo Tổ chức B2B mẫu (tái sử dụng nếu đã tồn tại, tránh tạo trùng)
   console.log(`\n--- [2/4] Tạo Tổ chức Giáo dục B2B ---`);
-  const org = await post('organization', { name: 'Trung Tâm Anh Ngữ VinaStar', type: 'CENTER' });
+  const org = await post('organization', { name: 'Trung Tâm Anh Ngữ VinaStar', type: 'CENTER', reuseIfExists: true });
   console.log(`✔ [TỔ CHỨC]   ${org.name} (Loại: ${org.type}, ID: ${org.orgId})`);
 
   // Tạo nhân sự của Trung tâm VinaStar
   const orgAdmin = await getOrCreateLearner('admin@vinastar.edu.vn', 'Quản trị Trung tâm VinaStar');
-  if (!orgAdmin.existing) {
-    await post('membership', {
-      orgId: org.orgId,
-      userId: orgAdmin.userId,
-      roles: [{ role: 'ORG_ADMIN', examCode: null }],
-    });
-  }
+  await post('membership', {
+    orgId: org.orgId,
+    userId: orgAdmin.userId,
+    roles: [{ role: 'ORG_ADMIN', examCode: null }],
+  });
   console.log(`  └─ [ORG_ADMIN] ${orgAdmin.email}`);
 
   const orgTeacher = await getOrCreateLearner('teacher@vinastar.edu.vn', 'Cô Mai VinaStar');
-  if (!orgTeacher.existing) {
-    await post('membership', {
-      orgId: org.orgId,
-      userId: orgTeacher.userId,
-      roles: [{ role: 'TEACHER', examCode: 'TOEIC' }],
-    });
-  }
-  console.log(`  └─ [TEACHER]   ${orgTeacher.email} (Giáo viên TOEIC)`);
+  await post('membership', {
+    orgId: org.orgId,
+    userId: orgTeacher.userId,
+    roles: ALL_EXAMS.map((ex) => ({ role: 'TEACHER', examCode: ex })),
+  });
+  console.log(`  └─ [TEACHER]   ${orgTeacher.email} (Giáo viên đủ 6 chứng chỉ)`);
 
   const orgStudent = await getOrCreateLearner('student@vinastar.edu.vn', 'Học viên VinaStar');
-  if (!orgStudent.existing) {
-    await post('membership', {
-      orgId: org.orgId,
-      userId: orgStudent.userId,
-      roles: [{ role: 'LEARNER', examCode: null }],
-    });
-  }
+  await post('membership', {
+    orgId: org.orgId,
+    userId: orgStudent.userId,
+    roles: [{ role: 'LEARNER', examCode: null }],
+  });
   console.log(`  └─ [LEARNER]   ${orgStudent.email}`);
 
   // 4. Khóa học chi tiết (TOE650, TOE850, IEL600, IEL700) & Quyền học sẽ được nạp bởi seed-sample-full.sql

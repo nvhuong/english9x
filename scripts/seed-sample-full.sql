@@ -9201,3 +9201,286 @@ BEGIN;
 SET LOCAL session_replication_role = replica;
 UPDATE course_chapters SET title = regexp_replace(title, '^Chương\s+\d+:\s*', '') WHERE title ~ '^Chương\s+\d+:\s*';
 COMMIT;
+
+-- ============================================================================
+-- 15. B2B CENTER VINASTAR LIVE OPERATIONS, TEACHER GRADING QUEUE & RICH
+--     LEARNER ANALYTICS (LICENSES, SEATS, CLASSES, SCHEDULE, ASSIGNMENTS,
+--     JOIN CODE 'VSTAR89X', OPEN TEACHER GRADING ITEMS & STUDY STREAK/RADAR)
+-- ============================================================================
+DO $$
+DECLARE
+  v_admin_id      uuid;
+  v_org_id        uuid;
+  v_org_admin_id  uuid;
+  v_org_teacher   uuid;
+  v_org_student   uuid;
+  v_hocvien_id    uuid;
+  v_lic_id        uuid := '99999999-0000-4000-8000-000000000101';
+  v_cls_ielts     uuid := '99999999-0000-4000-8000-000000000201';
+  v_cls_toeic     uuid := '99999999-0000-4000-8000-000000000202';
+  v_sess_1        uuid := '99999999-0000-4000-8000-000000000301';
+  v_sess_2        uuid := '99999999-0000-4000-8000-000000000302';
+  v_sess_3        uuid := '99999999-0000-4000-8000-000000000303';
+  v_sess_4        uuid := '99999999-0000-4000-8000-000000000304';
+  v_asg_1         uuid := '99999999-0000-4000-8000-000000000401';
+  v_asg_2         uuid := '99999999-0000-4000-8000-000000000402';
+  v_asg_3         uuid := '99999999-0000-4000-8000-000000000403';
+  v_join_id       uuid := '99999999-0000-4000-8000-000000000501';
+  v_ielts_lesson  uuid;
+  v_toeic_lesson  uuid;
+  v_ielts_tv      uuid;
+  v_toeic_tv      uuid;
+  v_vstep_tv      uuid;
+  v_att_ielts     uuid := '99999999-1111-4000-8000-000000000001';
+  v_att_vstep     uuid := '99999999-1111-4000-8000-000000000002';
+  v_q_ielts_id    uuid;
+  v_qv_ielts_id   uuid;
+  v_q_vstep_id    uuid;
+  v_qv_vstep_id   uuid;
+  v_c_rec         RECORD;
+  v_seat_id       uuid;
+  v_day_off       integer;
+BEGIN
+  SELECT id INTO v_admin_id     FROM users WHERE email = 'admin@english9x.vn';
+  SELECT id INTO v_org_admin_id FROM users WHERE email = 'admin@vinastar.edu.vn';
+  SELECT id INTO v_org_teacher  FROM users WHERE email = 'teacher@vinastar.edu.vn';
+  SELECT id INTO v_org_student  FROM users WHERE email = 'student@vinastar.edu.vn';
+  SELECT id INTO v_hocvien_id   FROM users WHERE email = 'hocvien@english9x.vn';
+  SELECT id INTO v_org_id       FROM organizations WHERE name = 'Trung Tâm Anh Ngữ VinaStar' ORDER BY created_at ASC LIMIT 1;
+
+  IF v_admin_id IS NULL OR v_org_id IS NULL OR v_org_admin_id IS NULL OR v_org_teacher IS NULL OR v_org_student IS NULL OR v_hocvien_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  -- 15.1 Ensure VinaStar memberships & grants for orgAdmin, orgTeacher (all 6 exams), orgStudent & hocvien
+  INSERT INTO org_memberships(org_id, user_id)
+  VALUES (v_org_id, v_org_admin_id), (v_org_id, v_org_teacher), (v_org_id, v_org_student), (v_org_id, v_hocvien_id)
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO role_grants(user_id, org_id, exam_code, role)
+  VALUES (v_org_admin_id, v_org_id, NULL, 'ORG_ADMIN'),
+         (v_org_student,  v_org_id, NULL, 'LEARNER'),
+         (v_hocvien_id,   v_org_id, NULL, 'LEARNER')
+  ON CONFLICT ON CONSTRAINT role_grants_scope_uq DO NOTHING;
+
+  INSERT INTO role_grants(user_id, org_id, exam_code, role)
+  SELECT v_org_teacher, v_org_id, e.code, 'TEACHER' FROM exams e
+  ON CONFLICT ON CONSTRAINT role_grants_scope_uq DO NOTHING;
+
+  -- 15.2 B2B Contract License (50 Seats • 12 Months) covering TOE650, TOE850, IEL700, VSTB20
+  INSERT INTO org_licenses(id, org_id, seats, months, price_vnd, activation, contract_no, status, valid_from, valid_until, created_by)
+  VALUES (v_lic_id, v_org_id, 50, 12, 49500000, 'CONTRACT', 'HD-VINASTAR-2026-50S', 'ACTIVE', now() - interval '15 days', now() + interval '350 days', v_admin_id)
+  ON CONFLICT (id) DO NOTHING;
+
+  FOR v_c_rec IN
+    SELECT id FROM courses WHERE owner_org_id IS NULL AND code IN ('TOE650', 'TOE850', 'IEL700', 'VSTB20')
+  LOOP
+    INSERT INTO org_license_courses(license_id, org_id, course_id)
+    VALUES (v_lic_id, v_org_id, v_c_rec.id)
+    ON CONFLICT DO NOTHING;
+  END LOOP;
+
+  -- Assign active seats to student@vinastar.edu.vn & hocvien@english9x.vn
+  IF NOT EXISTS (SELECT 1 FROM seat_assignments WHERE license_id = v_lic_id AND user_id = v_org_student AND revoked_at IS NULL) THEN
+    v_seat_id := '99999999-0000-4000-8000-000000000111';
+    INSERT INTO seat_assignments(id, license_id, org_id, user_id, assigned_by)
+    VALUES (v_seat_id, v_lic_id, v_org_id, v_org_student, v_org_admin_id)
+    ON CONFLICT (id) DO NOTHING;
+
+    INSERT INTO entitlements(user_id, course_id, valid_from, valid_until, source_seat_id, source_org_id)
+    SELECT v_org_student, olc.course_id, now() - interval '15 days', now() + interval '350 days', v_seat_id, v_org_id
+    FROM org_license_courses olc
+    WHERE olc.license_id = v_lic_id
+      AND NOT EXISTS (SELECT 1 FROM entitlements e WHERE e.user_id = v_org_student AND e.source_seat_id = v_seat_id AND e.course_id = olc.course_id);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM seat_assignments WHERE license_id = v_lic_id AND user_id = v_hocvien_id AND revoked_at IS NULL) THEN
+    v_seat_id := '99999999-0000-4000-8000-000000000112';
+    INSERT INTO seat_assignments(id, license_id, org_id, user_id, assigned_by)
+    VALUES (v_seat_id, v_lic_id, v_org_id, v_hocvien_id, v_org_admin_id)
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  -- Also grant active AI package to student@vinastar.edu.vn for seamless B2B AI grading
+  IF NOT EXISTS (SELECT 1 FROM ai_entitlements WHERE user_id = v_org_student AND valid_until > now()) THEN
+    INSERT INTO ai_entitlements(user_id, valid_from, valid_until)
+    VALUES (v_org_student, now() - interval '10 days', now() + interval '170 days');
+  END IF;
+
+  -- 15.3 Active Classes, Members, Past & Upcoming Sessions, Attendance, Homework Assignments & Join Code 'VSTAR89X'
+  INSERT INTO classes(id, owner_org_id, name, teacher_id, kind)
+  VALUES
+    (v_cls_ielts, v_org_id, 'IELTS Academic 7.0+ Intensive — K26 (Tối T2-T4-T6)', v_org_teacher, 'CLASS'),
+    (v_cls_toeic, v_org_id, 'TOEIC 650+ Cấp Tốc Doanh Nghiệp — K18 (Tối T3-T5-T7)', v_org_teacher, 'CLASS')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO class_members(class_id, org_id, user_id)
+  VALUES
+    (v_cls_ielts, v_org_id, v_org_student),
+    (v_cls_ielts, v_org_id, v_hocvien_id),
+    (v_cls_toeic, v_org_id, v_org_student),
+    (v_cls_toeic, v_org_id, v_hocvien_id)
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO class_sessions(id, class_id, org_id, mode, starts_at, ends_at, room, meeting_url, created_by)
+  VALUES
+    (v_sess_1, v_cls_ielts, v_org_id, 'OFFLINE', date_trunc('hour', now() - interval '2 days') + interval '18 hours', date_trunc('hour', now() - interval '2 days') + interval '20 hours', 'Phòng Lab 302 — Cơ sở Quận 1', NULL, v_org_teacher),
+    (v_sess_2, v_cls_ielts, v_org_id, 'ONLINE',  date_trunc('hour', now() + interval '1 day')  + interval '19 hours', date_trunc('hour', now() + interval '1 day')  + interval '21 hours', 'Zoom IELTS K26', 'https://meet.google.com/e9x-vinastar-k26', v_org_teacher),
+    (v_sess_3, v_cls_toeic, v_org_id, 'OFFLINE', date_trunc('hour', now() - interval '1 day')  + interval '18 hours', date_trunc('hour', now() - interval '1 day')  + interval '20 hours', 'Phòng Lab 205 — Cơ sở Quận 3', NULL, v_org_teacher),
+    (v_sess_4, v_cls_toeic, v_org_id, 'ONLINE',  date_trunc('hour', now() + interval '2 days') + interval '19 hours', date_trunc('hour', now() + interval '2 days') + interval '21 hours', 'Live TOEIC Listening Clinic', 'https://meet.google.com/e9x-vinastar-k18', v_org_teacher)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO attendance(session_id, org_id, user_id, status, note, marked_by)
+  VALUES
+    (v_sess_1, v_org_id, v_hocvien_id,  'PRESENT', 'Hoàn thành xuất sắc bài thực hành Map Labeling', v_org_teacher),
+    (v_sess_1, v_org_id, v_org_student, 'PRESENT', 'Có mặt đúng giờ, tích cực phát biểu', v_org_teacher),
+    (v_sess_3, v_org_id, v_hocvien_id,  'PRESENT', 'Đạt 46/50 câu Mini-Test trên lớp', v_org_teacher),
+    (v_sess_3, v_org_id, v_org_student, 'LATE',    'Vào lớp trễ 10 phút do kẹt xe (đã xin phép)', v_org_teacher)
+  ON CONFLICT DO NOTHING;
+
+  SELECT cl.id INTO v_ielts_lesson
+  FROM course_lessons cl
+  JOIN course_versions cv ON cv.id = cl.course_version_id AND cv.status = 'PUBLISHED'
+  JOIN courses c ON c.id = cv.course_id
+  WHERE c.code = 'IEL700' AND cl.kind = 'LESSON'
+  ORDER BY cl.chapter_position, cl.position
+  LIMIT 1;
+
+  SELECT cl.id INTO v_toeic_lesson
+  FROM course_lessons cl
+  JOIN course_versions cv ON cv.id = cl.course_version_id AND cv.status = 'PUBLISHED'
+  JOIN courses c ON c.id = cv.course_id
+  WHERE c.code = 'TOE650' AND cl.kind = 'LESSON'
+  ORDER BY cl.chapter_position, cl.position
+  LIMIT 1;
+
+  SELECT id INTO v_ielts_tv FROM test_versions WHERE id = '88888888-1111-4000-8000-000000000450' AND status = 'PUBLISHED';
+  SELECT id INTO v_toeic_tv FROM test_versions WHERE id = '88888888-1111-4000-8000-000000000050' AND status = 'PUBLISHED';
+  SELECT id INTO v_vstep_tv FROM test_versions WHERE id = '88888888-1111-4000-8000-000000000650' AND status = 'PUBLISHED';
+
+  IF v_ielts_lesson IS NOT NULL THEN
+    INSERT INTO assignments(id, class_id, org_id, lesson_id, test_version_id, due_at, created_by)
+    VALUES (v_asg_1, v_cls_ielts, v_org_id, v_ielts_lesson, NULL, now() + interval '5 days', v_org_teacher)
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  IF v_ielts_tv IS NOT NULL THEN
+    INSERT INTO assignments(id, class_id, org_id, lesson_id, test_version_id, due_at, created_by)
+    VALUES (v_asg_2, v_cls_ielts, v_org_id, NULL, v_ielts_tv, now() + interval '7 days', v_org_teacher)
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  IF v_toeic_tv IS NOT NULL THEN
+    INSERT INTO assignments(id, class_id, org_id, lesson_id, test_version_id, due_at, created_by)
+    VALUES (v_asg_3, v_cls_toeic, v_org_id, NULL, v_toeic_tv, now() + interval '4 days', v_org_teacher)
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  INSERT INTO join_codes(id, org_id, class_id, code_hash, created_by, expires_at, max_uses, used_count)
+  VALUES (v_join_id, v_org_id, v_cls_ielts, sha256('VSTAR89X'::bytea), v_org_admin_id, now() + interval '180 days', 100, 2)
+  ON CONFLICT (id) DO NOTHING;
+
+  -- 15.4 Open Teacher Grading Queue Showcase Submissions (IELTS Writing & VSTEP Writing)
+  SELECT qv.question_id, qv.id INTO v_q_ielts_id, v_qv_ielts_id
+  FROM test_part_groups tpg
+  JOIN test_parts tp ON tp.test_version_id = tpg.test_version_id AND tp.position = tpg.part_position
+  JOIN question_group_items qgi ON qgi.group_version_id = tpg.group_version_id
+  JOIN question_versions qv ON qv.id = qgi.question_version_id
+  WHERE tpg.test_version_id = v_ielts_tv AND tp.section_code = 'WRITING'
+  ORDER BY tpg.position, qgi.position
+  LIMIT 1;
+
+  IF v_qv_ielts_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM exam_attempts WHERE id = v_att_ielts) THEN
+    INSERT INTO exam_attempts(id, user_id, owner_org_id, test_version_id, status, started_at, submitted_at, exam_code, max_resumes, resume_count, interrupted, submit_reason, current_section_index, version)
+    VALUES (v_att_ielts, v_org_student, NULL, v_ielts_tv, 'SUBMITTED', now() - interval '3 hours', now() - interval '2 hours 25 minutes', 'IELTS', 2, 0, false, 'LEARNER', 0, 1);
+
+    INSERT INTO attempt_sections(attempt_id, position, user_id, section_code, skill, duration_sec, starts_at, ends_at)
+    VALUES (v_att_ielts, 1, v_org_student, 'WRITING', 'WRITING', 1200, now() - interval '3 hours', now() - interval '2 hours 25 minutes');
+
+    INSERT INTO attempt_questions(attempt_id, question_id, user_id, question_version_id, section_code)
+    VALUES (v_att_ielts, v_q_ielts_id, v_org_student, v_qv_ielts_id, 'WRITING');
+
+    INSERT INTO responses(attempt_id, question_id, user_id, answer, answered_at, saved_at)
+    VALUES (
+      v_att_ielts,
+      v_q_ielts_id,
+      v_org_student,
+      jsonb_build_object('text', 'Overall, investments in metropolitan rail transit and protected cycling corridors reduce per-capita commuter emissions far more sustainably than highway expansion. First, electrified metro lines move tens of thousands of passengers per hour without tailpipe congestion. Furthermore, when municipalities integrate last-mile e-bus feeders with unified smart ticketing, private car dependency drops sharply across suburban districts. However, policymakers must keep monthly student and worker passes affordable so transit upgrades benefit every income group equitably.'),
+      now() - interval '2 hours 26 minutes',
+      now() - interval '2 hours 26 minutes'
+    );
+
+    INSERT INTO attempt_gradings(attempt_id, user_id, owner_org_id, interrupted, graded_at, announced_at)
+    VALUES (v_att_ielts, v_org_student, NULL, false, now() - interval '2 hours 24 minutes', now() - interval '2 hours 24 minutes');
+
+    INSERT INTO scores(attempt_id, user_id, owner_org_id, skill, kind, source, raw, raw_max, scaled)
+    VALUES (v_att_ielts, v_org_student, NULL, 'WRITING', 'PRELIMINARY', 'AI', 7.0, 9.0, 7.0);
+
+    INSERT INTO grading_queue_items(id, attempt_id, user_id, owner_org_id, grading_org_id, exam_code, reason, state, version, created_at, updated_at)
+    VALUES ('99999999-2222-4000-8000-000000000001', v_att_ielts, v_org_student, NULL, NULL, 'IELTS', 'POLICY', 'OPEN', 0, now() - interval '2 hours 20 minutes', now() - interval '2 hours 20 minutes')
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  SELECT qv.question_id, qv.id INTO v_q_vstep_id, v_qv_vstep_id
+  FROM test_part_groups tpg
+  JOIN test_parts tp ON tp.test_version_id = tpg.test_version_id AND tp.position = tpg.part_position
+  JOIN question_group_items qgi ON qgi.group_version_id = tpg.group_version_id
+  JOIN question_versions qv ON qv.id = qgi.question_version_id
+  WHERE tpg.test_version_id = v_vstep_tv AND tp.section_code = 'WRITING'
+  ORDER BY tpg.position, qgi.position
+  LIMIT 1;
+
+  IF v_qv_vstep_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM exam_attempts WHERE id = v_att_vstep) THEN
+    INSERT INTO exam_attempts(id, user_id, owner_org_id, test_version_id, status, started_at, submitted_at, exam_code, max_resumes, resume_count, interrupted, submit_reason, current_section_index, version)
+    VALUES (v_att_vstep, v_hocvien_id, NULL, v_vstep_tv, 'SUBMITTED', now() - interval '95 minutes', now() - interval '60 minutes', 'VSTEP', 2, 0, false, 'LEARNER', 0, 1);
+
+    INSERT INTO attempt_sections(attempt_id, position, user_id, section_code, skill, duration_sec, starts_at, ends_at)
+    VALUES (v_att_vstep, 1, v_hocvien_id, 'WRITING', 'WRITING', 1200, now() - interval '95 minutes', now() - interval '60 minutes');
+
+    INSERT INTO attempt_questions(attempt_id, question_id, user_id, question_version_id, section_code)
+    VALUES (v_att_vstep, v_q_vstep_id, v_hocvien_id, v_qv_vstep_id, 'WRITING');
+
+    INSERT INTO responses(attempt_id, question_id, user_id, answer, answered_at, saved_at)
+    VALUES (
+      v_att_vstep,
+      v_q_vstep_id,
+      v_hocvien_id,
+      jsonb_build_object('text', 'Dear Academic Exchange Coordinator, thank you very much for sending the orientation schedule for the ASEAN University Summer Innovation Program. I would be delighted to join the Sustainable Smart Cities workshop track. Could you please let me know whether airport shuttle pickup is available on Sunday afternoon and whether vegetarian meals are provided at the campus dormitory? Furthermore, I would love to present a five-minute poster on community solar microgrids. Best regards, Minh Hoang.'),
+      now() - interval '61 minutes',
+      now() - interval '61 minutes'
+    );
+
+    INSERT INTO attempt_gradings(attempt_id, user_id, owner_org_id, interrupted, graded_at, announced_at)
+    VALUES (v_att_vstep, v_hocvien_id, NULL, false, now() - interval '59 minutes', now() - interval '59 minutes');
+
+    INSERT INTO scores(attempt_id, user_id, owner_org_id, skill, kind, source, raw, raw_max, scaled)
+    VALUES (v_att_vstep, v_hocvien_id, NULL, 'WRITING', 'PRELIMINARY', 'AI', 7.5, 10.0, 7.5);
+
+    INSERT INTO grading_queue_items(id, attempt_id, user_id, owner_org_id, grading_org_id, exam_code, reason, state, version, created_at, updated_at)
+    VALUES ('99999999-2222-4000-8000-000000000002', v_att_vstep, v_hocvien_id, NULL, NULL, 'VSTEP', 'POLICY', 'OPEN', 0, now() - interval '58 minutes', now() - interval '58 minutes')
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  -- 15.5 Rich 7-Day Study Streak & Multi-Week Activity Chart for hocvien@english9x.vn
+  INSERT INTO study_streaks(user_id, current_days, longest_days, last_day, time_zone, updated_at)
+  VALUES (v_hocvien_id, 7, 14, CURRENT_DATE, 'Asia/Ho_Chi_Minh', now())
+  ON CONFLICT (user_id) DO UPDATE
+    SET current_days = GREATEST(study_streaks.current_days, 7),
+        longest_days = GREATEST(study_streaks.longest_days, 14),
+        last_day     = CURRENT_DATE,
+        updated_at   = now();
+
+  FOR v_day_off IN 0..13 LOOP
+    INSERT INTO study_time_daily(user_id, day, seconds, lessons_completed, updated_at)
+    VALUES (
+      v_hocvien_id,
+      CURRENT_DATE - v_day_off,
+      CASE WHEN v_day_off % 3 = 0 THEN 3600 WHEN v_day_off % 2 = 0 THEN 2700 ELSE 1800 END,
+      CASE WHEN v_day_off < 4 THEN 1 ELSE 0 END,
+      now()
+    )
+    ON CONFLICT (user_id, day) DO UPDATE
+      SET seconds = GREATEST(study_time_daily.seconds, EXCLUDED.seconds);
+  END LOOP;
+
+END $$;

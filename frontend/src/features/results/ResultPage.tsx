@@ -138,6 +138,20 @@ function Result({ r, onRefresh }: { r: AttemptResult; onRefresh: () => void }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {r.testVersionId && (
+              <>
+                <Button asChild variant="primary" size="sm">
+                  <Link to={`/exam/start/${r.testVersionId}`} data-testid="btn-retake-strict">
+                    🔄 Thi lại đề này
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary" size="sm">
+                  <Link to={`/exam/start/${r.testVersionId}?mode=practice`} data-testid="btn-retake-practice">
+                    🎓 Luyện lại (Tua Audio)
+                  </Link>
+                </Button>
+              </>
+            )}
             <Button variant="secondary" size="sm" onClick={() => window.print()}>
               🖨️ In phiếu điểm
             </Button>

@@ -51,6 +51,7 @@ final class ResultsDtos {
 
     record AttemptResult(
             UUID attemptId,
+            UUID testVersionId,
             String state,
             String examCode,
             String variant,

@@ -71,6 +71,7 @@ export interface ProductiveFeedback {
 
 export interface AttemptResult {
   attemptId: string;
+  testVersionId?: string | null;
   state: 'SCORING' | 'READY';
   examCode: string;
   variant?: string | null;

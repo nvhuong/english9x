@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { ctxKey, useContextStore } from '../../app/stores/context';
 import { Badge, Button, EmptyState, cn } from '../../design';
 import { useMyAiEntitlement } from '../billing/queries';
 import { examUiMeta } from '../exam/examMeta';
+import { fetchMockExams, type MockExamSummary } from '../practice/practiceApi';
 import { studyItemHref, useLearnerOverview, type OverviewCourse } from './useLearnerOverview';
 
 interface LearnerEntitlement {
@@ -37,6 +38,19 @@ export default function MyLearningPage() {
   const user = useAuthStore((s) => s.user);
   const aiEnt = useMyAiEntitlement();
   const overview = useLearnerOverview();
+  const [savedExam, setSavedExam] = useState<MockExamSummary | null>(null);
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test' || !user) return;
+    const ctrl = new AbortController();
+    fetchMockExams(undefined, ctrl.signal)
+      .then((rows) => {
+        if (!ctrl.signal.aborted) {
+          setSavedExam(rows.find((r) => Boolean(r.activeAttemptId)) ?? null);
+        }
+      })
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [user]);
   const plans = useQuery({
     queryKey: ctxKey(ctx, 'learning', 'plans'),
     queryFn: async () => ((await api.GET('/api/me/entitlements')).data ?? []) as unknown as LearnerEntitlement[],
@@ -116,6 +130,52 @@ export default function MyLearningPage() {
           <Link to={`/orders/${overview.data.pendingOrderCode}`} className="text-xs font-extrabold text-primary no-underline hover:underline">
             Xem mã VietQR →
           </Link>
+        </div>
+      )}
+
+      {/* Saved In-Progress Exam Quick-Resume Banner */}
+      {savedExam?.activeAttemptId && (
+        <div
+          data-testid="learn-saved-attempt-banner"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-primary/40 bg-surface px-4 py-3 shadow-xs"
+        >
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <Badge tone="sky">💾 Đang làm dở</Badge>
+            <span className="font-bold text-ink">
+              Bạn có ca thi đã lưu: <strong>{savedExam.title}</strong>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm" variant="accent">
+              <Link to={`/exam/attempts/${savedExam.activeAttemptId}`}>⚡ Tiếp tục làm bài ngay →</Link>
+            </Button>
+            <Button asChild size="sm" variant="secondary">
+              <Link to={`/exam/attempts/${savedExam.activeAttemptId}?mode=practice`}>🎓 Mở ở Chế độ Luyện đề</Link>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Classroom Homework & Live Schedule Quick Strip when enrolled in a B2B Class */}
+      {overview.data?.hasClassroom && (
+        <div
+          data-testid="learn-classroom-quick-strip"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5 text-xs shadow-2xs"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="sky">🏫 Lớp học Trung tâm</Badge>
+            <span className="font-semibold text-ink">
+              Bạn có lịch học trực tuyến/trực tiếp và bài tập giảng viên giao trên lớp.
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 font-extrabold">
+            <Link to="/assignments" className="text-primary no-underline hover:underline">
+              📝 Bài tập về nhà →
+            </Link>
+            <Link to="/schedule" className="text-primary no-underline hover:underline">
+              📅 Lịch học &amp; Link Zoom →
+            </Link>
+          </div>
         </div>
       )}
 

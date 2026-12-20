@@ -6,8 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApi } from '../../../api/useApi';
 import { useAuthStore } from '../../../app/stores/auth';
-import { publicKey } from '../../../app/stores/context';
+import { useQueryClient } from '@tanstack/react-query';
+import { publicKey, switchContext } from '../../../app/stores/context';
 import { usePublicConfig } from '../../../app/usePublicConfig';
+import { writeStoredContext, type MeContextBody } from '../../org/orgContext';
 import { Button, Input } from '../../../design';
 import { AuthCard, FormAlert } from '../components';
 import { applyFieldErrors, problemMessage, safeNext } from '../problems';
@@ -37,14 +39,35 @@ export default function LoginPage() {
   const next = safeNext(location.search);
   const urlError = new URLSearchParams(location.search).get('error');
 
+  const queryClient = useQueryClient();
   const form = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } });
   const login = useMutation({
-    mutationFn: async (values: LoginValues) => (await api.POST('/api/auth/login', { body: values })).data!,
-    onSuccess: async (tokens) => {
+    mutationFn: async (input: LoginValues & { demoTarget?: string; autoSelectOrg?: boolean }) => {
+      const tokens = (await api.POST('/api/auth/login', { body: { email: input.email, password: input.password } })).data!;
+      return { tokens, demoTarget: input.demoTarget, autoSelectOrg: input.autoSelectOrg };
+    },
+    onSuccess: async ({ tokens, demoTarget, autoSelectOrg }) => {
       const user = await startSession(tokens);
       if (user) {
-        // ?next= says where this sign-in was asked for; otherwise whatever a detour through the mailbox left behind
-        const target = next === '/' ? takeReturn() : next;
+        if (autoSelectOrg && tokens.accessToken) {
+          try {
+            const res = await fetch('/api/me/context', {
+              headers: { Authorization: `Bearer ${tokens.accessToken}` },
+            });
+            if (res.ok) {
+              const ctxBody = (await res.json()) as MeContextBody;
+              const firstOrg = ctxBody.organizations?.[0];
+              if (firstOrg) {
+                writeStoredContext(user.id, firstOrg.id);
+                await switchContext(queryClient, firstOrg.id);
+              }
+            }
+          } catch {
+            /* fallback to default context resolution */
+          }
+        }
+        // ?next= says where this sign-in was asked for; otherwise demoTarget (for 1-click quick login) or mailbox return
+        const target = next === '/' ? (demoTarget ?? takeReturn()) : next;
         forgetReturn();
         void navigate(target, { replace: true });
       }
@@ -126,11 +149,11 @@ export default function LoginPage() {
           </div>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {[
-              { email: 'hocvien@english9x.vn', label: '🎓 Học viên (6 kỳ thi + AI)', testId: 'demo-login-learner' },
-              { email: 'admin@english9x.vn', label: '👑 Quản trị viên (SYS_ADMIN)', testId: 'demo-login-admin' },
-              { email: 'author@english9x.vn', label: '✍️ Tác giả CMS (6 kỳ thi)', testId: 'demo-login-author' },
-              { email: 'teacher@english9x.vn', label: '🧑‍🏫 Giảng viên chấm bài', testId: 'demo-login-teacher' },
-              { email: 'admin@vinastar.edu.vn', label: '🏫 Trung tâm B2B VinaStar', testId: 'demo-login-b2b' },
+              { email: 'hocvien@english9x.vn', label: '🎓 Học viên (6 kỳ thi + AI)', testId: 'demo-login-learner', demoTarget: '/learn', autoSelectOrg: false },
+              { email: 'admin@english9x.vn', label: '👑 Quản trị viên (SYS_ADMIN)', testId: 'demo-login-admin', demoTarget: '/admin', autoSelectOrg: false },
+              { email: 'author@english9x.vn', label: '✍️ Tác giả CMS (6 kỳ thi)', testId: 'demo-login-author', demoTarget: '/cms', autoSelectOrg: false },
+              { email: 'teacher@english9x.vn', label: '🧑‍🏫 Giảng viên chấm bài', testId: 'demo-login-teacher', demoTarget: '/cms/grading-queue', autoSelectOrg: false },
+              { email: 'admin@vinastar.edu.vn', label: '🏫 Trung tâm B2B VinaStar', testId: 'demo-login-b2b', demoTarget: '/org', autoSelectOrg: true },
             ].map((acc) => (
               <button
                 key={acc.email}
@@ -141,7 +164,12 @@ export default function LoginPage() {
                   setFormError(null);
                   form.setValue('email', acc.email);
                   form.setValue('password', 'Password123!');
-                  login.mutate({ email: acc.email, password: 'Password123!' });
+                  login.mutate({
+                    email: acc.email,
+                    password: 'Password123!',
+                    demoTarget: acc.demoTarget,
+                    autoSelectOrg: acc.autoSelectOrg,
+                  });
                 }}
                 className="flex cursor-pointer flex-col rounded-xl border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-primary/50 hover:bg-paper disabled:opacity-50"
               >

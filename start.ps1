@@ -22,9 +22,21 @@ $mailpitExe = if (Test-Path "$scoop\mailpit\current\mailpit.exe") { "$scoop\mail
 $caddyExe = if (Test-Path "$scoop\caddy\current\caddy.exe") { "$scoop\caddy\current\caddy.exe" } else { (Get-Command caddy -ErrorAction Stop).Source }
 $javaExe = if (Test-Path "$scoop\temurin21-jdk\current\bin\java.exe") { "$scoop\temurin21-jdk\current\bin\java.exe" } else { (Get-Command java -ErrorAction Stop).Source }
 $nodeExe = if (Test-Path "$scoop\nodejs\current\node.exe") { "$scoop\nodejs\current\node.exe" } else { (Get-Command node -ErrorAction Stop).Source }
+$mvnExe = if (Test-Path "$scoop\maven\current\bin\mvn.cmd") { "$scoop\maven\current\bin\mvn.cmd" } else { "mvn" }
 $ffprobeExe = if (Test-Path "$scoop\ffmpeg\current\bin\ffprobe.exe") { "$scoop\ffmpeg\current\bin\ffprobe.exe" } else { "ffprobe" }
 
 $jarPath = Join-Path $repo "backend\e9x-app\target\e9x-app-0.1.0-SNAPSHOT.jar"
+
+# Dừng các tiến trình cũ nếu đang chiếm cổng Web/App/S3/Fakes trước khi đóng gói JAR (tránh khóa file trên Windows)
+foreach ($port in @(80, 443, 8080, 8443, 18080, 9000, 8082, 8083, 18081)) {
+  $conns = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue
+  foreach ($c in $conns) {
+    if ($c.OwningProcess -gt 4) {
+      Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue
+    }
+  }
+}
+Start-Sleep -Milliseconds 700
 
 if ($Build -or -not (Test-Path $jarPath)) {
   Write-Host "📦 Đang đóng gói Frontend React + Backend Spring Boot JAR..." -ForegroundColor Cyan
@@ -36,21 +48,10 @@ if ($Build -or -not (Test-Path $jarPath)) {
   Get-ChildItem $staticDir -Exclude ".gitkeep" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
   Copy-Item -Recurse -Force (Join-Path $repo "frontend\dist\*") $staticDir
   Push-Location $repo
-  mvn -f backend\pom.xml package -DskipTests -q
+  & $mvnExe -f backend\pom.xml package -DskipTests -q
   if ($LASTEXITCODE -ne 0) { Pop-Location; exit 1 }
   Pop-Location
 }
-
-# Dừng các tiến trình cũ nếu đang chiếm cổng Web/App/S3/Fakes (giữ PostgreSQL nếu đã chạy ổn định)
-foreach ($port in @(80, 443, 8080, 8443, 18080, 9000, 8082, 8083, 18081)) {
-  $conns = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue
-  foreach ($c in $conns) {
-    if ($c.OwningProcess -gt 4) {
-      Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue
-    }
-  }
-}
-Start-Sleep -Milliseconds 700
 
 $procs = @()
 

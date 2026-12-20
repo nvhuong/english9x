@@ -200,7 +200,9 @@ export default function VirtualExamHallPage() {
   }, [authStatus, selectedExam, fetchKey]);
 
   const [showMiniTests, setShowMiniTests] = useState(false);
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const [formatFilter, setFormatFilter] = useState<'ALL' | 'FULL_200' | 'MINI_50'>('ALL');
+  const activeSavedExams = useMemo(() => exams.filter((e) => Boolean(e.activeAttemptId)), [exams]);
   const multiPartExams = useMemo(() => exams.filter((e) => e.sections.length >= 2), [exams]);
   const miniTestsCount = exams.length - multiPartExams.length;
   const hasFullLength = useMemo(() => multiPartExams.some(isFullLengthOfficialExam), [multiPartExams]);
@@ -380,6 +382,57 @@ export default function VirtualExamHallPage() {
         )}
       </section>
 
+      {/* 1B. SAVED IN-PROGRESS EXAM QUICK-RESUME BANNER */}
+      {authStatus === 'authenticated' && activeSavedExams.length > 0 && (
+        <section
+          data-testid="hall-active-attempts-banner"
+          className="card-bento flex flex-col gap-3 rounded-2xl border-2 border-primary/40 bg-surface p-4 shadow-xs sm:rounded-3xl sm:p-5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="sky">💾 CA THI ĐANG LÀM DỞ ĐÃ LƯU ({activeSavedExams.length})</Badge>
+            <span className="text-xs font-medium text-muted">
+              Mọi đáp án của bạn đã được lưu an toàn trên PostgreSQL — bấm để vào làm tiếp ngay.
+            </span>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            {activeSavedExams.map((ae) => {
+              const m = examUiMeta(ae.examCode);
+              return (
+                <div
+                  key={ae.activeAttemptId}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper/80 px-4 py-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={m.tone}>
+                      {m.icon} {m.shortLabel}
+                    </Badge>
+                    <span className="font-sans text-sm font-extrabold text-ink">{ae.title}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="accent"
+                      data-testid={`btn-banner-resume-${ae.examCode}`}
+                      onClick={() => navigate(`/exam/attempts/${ae.activeAttemptId}`)}
+                    >
+                      ⚡ Tiếp tục ca thi →
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      data-testid={`btn-banner-resume-practice-${ae.examCode}`}
+                      onClick={() => navigate(`/exam/attempts/${ae.activeAttemptId}?mode=practice`)}
+                    >
+                      🎓 Mở ở Chế độ Luyện đề
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* 2. VIRTUAL EXAM CARDS (2-COL ON IPAD & DESKTOP, 1-COL ON MOBILE) */}
       {loading ? (
         <div role="status" className="rounded-2xl border border-line bg-surface p-8 text-center text-sm font-semibold text-muted sm:rounded-3xl">
@@ -543,7 +596,7 @@ export default function VirtualExamHallPage() {
           </div>
 
           <ul className="flex flex-col gap-3">
-            {history.data.map((item) => {
+            {(showAllHistory ? history.data : history.data.slice(0, 5)).map((item) => {
               const meta = examUiMeta(item.examCode);
               const agg = item.skills.find((s) => s.aggregate && s.score !== null);
               return (
@@ -584,12 +637,17 @@ export default function VirtualExamHallPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     {agg && (
                       <div className="rounded-2xl border border-primary/30 bg-surface px-3.5 py-2 text-center">
                         <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Tổng điểm</div>
                         <div className="font-sans text-xl font-black text-primary">{agg.score}</div>
                       </div>
+                    )}
+                    {item.testVersionId && (
+                      <Button asChild size="sm" variant="ghost">
+                        <Link to={`/exam/start/${item.testVersionId}?mode=practice`}>🔄 Luyện lại</Link>
+                      </Button>
                     )}
                     <Button asChild size="sm" variant="secondary">
                       <Link to={`/results/attempts/${item.attemptId}`}>Xem Phiếu Điểm →</Link>
@@ -599,6 +657,19 @@ export default function VirtualExamHallPage() {
               );
             })}
           </ul>
+
+          {history.data.length > 5 && (
+            <div className="flex justify-center pt-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                data-testid="btn-toggle-all-attempt-history"
+                onClick={() => setShowAllHistory((v) => !v)}
+              >
+                {showAllHistory ? 'Thu gọn lịch sử thi ↑' : `Xem toàn bộ ${history.data.length} ca thi đã nộp ↓`}
+              </Button>
+            </div>
+          )}
         </section>
       )}
 

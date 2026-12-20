@@ -96,12 +96,12 @@ class ResultsService {
                 ? new TestMeta(null, null)
                 : repo.testMeta(List.of(head.testVersionId())).getOrDefault(head.testVersionId(), new TestMeta(null, null));
         if (!repo.graded(attemptId)) {
-            return new AttemptResult(head.id(), "SCORING", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
+            return new AttemptResult(head.id(), head.testVersionId(), "SCORING", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
                     aiStatus, hasActiveAi, List.of(), List.of(), List.of());
         }
         Optional<List<AttemptSolutions.Item>> items = solutions.of(attemptId, user, head.orgId());
         if (items.isEmpty()) {
-            return new AttemptResult(head.id(), "SCORING", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
+            return new AttemptResult(head.id(), head.testVersionId(), "SCORING", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
                     aiStatus, hasActiveAi, List.of(), List.of(), List.of());
         }
         Map<String, String> names = repo.typeNames();
@@ -151,7 +151,7 @@ class ResultsService {
                     cr == null ? null : cr.recordingSizeBytes()));
         }
         List<SkillScore> skills = skills(attemptId);
-        return new AttemptResult(head.id(), "READY", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
+        return new AttemptResult(head.id(), head.testVersionId(), "READY", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
                 aiStatus, hasActiveAi, skills, questions, feedback(attemptId));
     }
 

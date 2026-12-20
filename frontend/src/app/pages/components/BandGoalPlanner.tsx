@@ -105,6 +105,59 @@ const TRACK_CONFIG: Record<ExamTrack, TrackConfig> = {
 
 const DAILY_MINUTES = [30, 60, 90, 120];
 
+function recommendedOfficialCourse(track: ExamTrack, targetVal: number): { code: string; title: string; subtitle: string } {
+  switch (track) {
+    case 'TOEIC':
+      return targetVal >= 750
+        ? {
+            code: 'TOE850',
+            title: 'TOEIC 650 – 850+: Luyện Đề Chuyên Sâu & Bẫy Suy Luận Chuẩn ETS 2026',
+            subtitle: '3 chương chuyên sâu • Triple Passage, Graphic & Full Test 200 câu',
+          }
+        : {
+            code: 'TOE650',
+            title: 'TOEIC 450 – 650+: Lộ Trình Toàn Diện 7 Parts Chuẩn ETS (Listening & Reading)',
+            subtitle: '5 chương bài bản • Làm chủ đủ 7 Parts kèm Mini-Test 50 câu & Full Test 200 câu',
+          };
+    case 'TOEIC_SW':
+      return {
+        code: 'TOESW1',
+        title: 'TOEIC Speaking & Writing 320–400: Toàn Diện Giao Tiếp & Viết Doanh Nghiệp Chuẩn ETS',
+        subtitle: '4 chương • 11 nhiệm vụ Speaking + 8 nhiệm vụ Writing chấm AI 24/7',
+      };
+    case 'IELTS':
+      return targetVal >= 7.0
+        ? {
+            code: 'IEL700',
+            title: 'IELTS Academic: Bứt Phá Band 7.0+ 4 Kỹ Năng',
+            subtitle: '4 chương • Chiến thuật Band 7.5+ CDI kèm Mini-Test & Full Test 85 câu',
+          }
+        : {
+            code: 'IEL600',
+            title: 'IELTS Foundation 5.0 - 6.5: Nền Tảng Học Thuật Vững Chắc',
+            subtitle: '4 chương • Nền tảng T/F/NG, Map Labeling, Task 1/2 & Cue Card',
+          };
+    case 'TOEFL':
+      return {
+        code: 'TFL100',
+        title: 'TOEFL iBT 100+: Bứt Phá Học Thuật Format Mới (Academic Discussion)',
+        subtitle: '4 chương • Format 116 phút mới nhất, Prose Summary 2đ & Integrated AI',
+      };
+    case 'VSTEP':
+      return {
+        code: 'VSTB20',
+        title: 'VSTEP B1 – B2 – C1: Luyện Thi Chuẩn Khung 6 Bậc Bộ GD&ĐT',
+        subtitle: '4 chương • Công thức trọng số Writing (T1 + 2×T2)/3 & Đề 80 câu chuẩn Bộ GD&ĐT',
+      };
+    case 'APTIS':
+      return {
+        code: 'APT160',
+        title: 'Aptis ESOL B2–C: Làm Chủ Từ Vựng, Text Cohesion & Dual-Register Email',
+        subtitle: '4 chương • Text Cohesion, Dual-Register Emails & Visual Speaking Hội Đồng Anh',
+      };
+  }
+}
+
 /** Interactive 30-second study goal & roadmap calculator across all 6 English exam tracks. */
 export function BandGoalPlanner() {
   const [track, setTrack] = useState<ExamTrack>('TOEIC');
@@ -273,13 +326,40 @@ export function BandGoalPlanner() {
                 </li>
               ))}
             </ul>
+
+            {(() => {
+              const rec = recommendedOfficialCourse(track, targetVal);
+              return (
+                <div
+                  data-testid="planner-recommended-course"
+                  className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-surface p-3.5 shadow-2xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone="sky">🎯 KHOÁ ĐỀ XUẤT</Badge>
+                      <span className="font-mono text-xs font-bold text-muted">{rec.code}</span>
+                    </div>
+                    <Link
+                      to={`/courses/${rec.code}`}
+                      className="mt-1 block font-sans text-sm font-extrabold text-ink no-underline hover:text-primary"
+                    >
+                      {rec.title} →
+                    </Link>
+                    <p className="mt-0.5 text-[11px] text-muted">{rec.subtitle}</p>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <Button asChild size="md">
               <Link to={`/courses?exam=${track}`}>Xem khoá {track} phù hợp →</Link>
             </Button>
             <Button asChild size="md" variant="secondary">
+              <Link to={`/mock-exams?exam=${track}`}>⚡ Thi thử Mini-Test {examUiMeta(track).shortLabel}</Link>
+            </Button>
+            <Button asChild size="md" variant="ghost">
               <Link to={`/practice?exam=${track}`}>Luyện bài tập {examUiMeta(track).shortLabel}</Link>
             </Button>
           </div>
