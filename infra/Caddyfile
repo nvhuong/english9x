@@ -17,13 +17,13 @@
 	request_body @webhook {
 		max_size 1MB
 	}
-	@upload path /api/cms/media /api/cms/import
+	@upload path /api/cms/media /api/cms/import /api/cms/import/*
 	request_body @upload {
 		max_size 600MB
 	}
 	@api {
 		path /api/*
-		not path /api/telegram/webhook /api/cms/media /api/cms/import
+		not path /api/telegram/webhook /api/cms/media /api/cms/import /api/cms/import/*
 	}
 	request_body @api {
 		max_size 10MB

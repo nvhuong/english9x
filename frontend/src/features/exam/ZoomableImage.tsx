@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Dialog, cn } from '../../design';
+import { normalizeMediaUrl } from '../../design/mediaUrl';
 
 export interface ZoomableImageProps {
   src: string;
@@ -12,7 +13,8 @@ export interface ZoomableImageProps {
  * High-DPI Exam & Study Illustration / Graphic Viewer with 1-Click Lightbox Zoom.
  * Essential for TOEIC Part 1 Photographs, Part 3/4 Charts & Schedules, and IELTS Maps/Diagrams on Mobile & iPad.
  */
-export function ZoomableImage({ src, alt, caption, className }: ZoomableImageProps) {
+export function ZoomableImage({ src: rawSrc, alt, caption, className }: ZoomableImageProps) {
+  const src = normalizeMediaUrl(rawSrc);
   const [open, setOpen] = useState(false);
 
   return (

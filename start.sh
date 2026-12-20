@@ -25,6 +25,8 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
+export E9X_MEDIA_URLTTL="${E9X_MEDIA_URLTTL:-600s}"
+export E9X_DEMO_ENABLED="${E9X_DEMO_ENABLED:-true}"
 COMPOSE="docker compose --env-file infra/.env -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml"
 
 # 3. Khởi động Docker containers (tự động build nếu code có thay đổi)

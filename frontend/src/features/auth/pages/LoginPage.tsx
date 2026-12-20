@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApi } from '../../../api/useApi';
 import { useAuthStore } from '../../../app/stores/auth';
 import { publicKey } from '../../../app/stores/context';
+import { usePublicConfig } from '../../../app/usePublicConfig';
 import { Button, Input } from '../../../design';
 import { AuthCard, FormAlert } from '../components';
 import { applyFieldErrors, problemMessage, safeNext } from '../problems';
@@ -32,6 +33,7 @@ export default function LoginPage() {
   const status = useAuthStore((s) => s.status);
   const [formError, setFormError] = useState<string | null>(null);
   const config = useAuthConfig();
+  const publicCfg = usePublicConfig();
   const next = safeNext(location.search);
   const urlError = new URLSearchParams(location.search).get('error');
 
@@ -111,6 +113,43 @@ export default function LoginPage() {
           <Button asChild variant="secondary">
             <a href={googleHref} onClick={() => rememberReturn(next)}>{t('login.google')}</a>
           </Button>
+        </div>
+      )}
+      {publicCfg.data?.demoMode && (
+        <div
+          data-testid="demo-quick-login-panel"
+          className="flex flex-col gap-2.5 rounded-2xl border border-primary/30 bg-sunken/70 p-3.5 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="font-extrabold text-ink">⚡ Đăng nhập nhanh 1 chạm (Demo Local)</span>
+            <span className="font-mono text-[11px] text-muted">Pass: Password123!</span>
+          </div>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {[
+              { email: 'hocvien@english9x.vn', label: '🎓 Học viên (6 kỳ thi + AI)', testId: 'demo-login-learner' },
+              { email: 'admin@english9x.vn', label: '👑 Quản trị viên (SYS_ADMIN)', testId: 'demo-login-admin' },
+              { email: 'author@english9x.vn', label: '✍️ Tác giả CMS (6 kỳ thi)', testId: 'demo-login-author' },
+              { email: 'teacher@english9x.vn', label: '🧑‍🏫 Giảng viên chấm bài', testId: 'demo-login-teacher' },
+              { email: 'admin@vinastar.edu.vn', label: '🏫 Trung tâm B2B VinaStar', testId: 'demo-login-b2b' },
+            ].map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                data-testid={acc.testId}
+                disabled={login.isPending}
+                onClick={() => {
+                  setFormError(null);
+                  form.setValue('email', acc.email);
+                  form.setValue('password', 'Password123!');
+                  login.mutate({ email: acc.email, password: 'Password123!' });
+                }}
+                className="flex cursor-pointer flex-col rounded-xl border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-primary/50 hover:bg-paper disabled:opacity-50"
+              >
+                <span className="font-bold text-ink">{acc.label}</span>
+                <span className="font-mono text-[11px] text-muted">{acc.email}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </AuthCard>

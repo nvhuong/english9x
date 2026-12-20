@@ -34,6 +34,7 @@ node "$ROOT/scripts/seed-sample-data.mjs" "$@"
 if command -v docker >/dev/null 2>&1; then
   echo "--- [4/5] Khởi tạo Khóa học, Đề thi mẫu & Đánh giá năng lực ---"
   $COMPOSE exec -T postgres psql -v ON_ERROR_STOP=1 -q -U e9x_owner -d e9x < "$ROOT/scripts/seed-sample-full.sql"
+  $COMPOSE exec -T postgres psql -v ON_ERROR_STOP=1 -q -U e9x_owner -d e9x < "$ROOT/scripts/clean-e2e-artifacts.sql"
   for MEDIA_SUB in toeic exams; do
     if [ -d "$ROOT/scripts/media/$MEDIA_SUB" ]; then
       echo "--- [5/5] Tải gói Media chuẩn quốc tế ($MEDIA_SUB: MP3 giọng đọc thật & ảnh Retina 2x) lên MinIO S3 ---"

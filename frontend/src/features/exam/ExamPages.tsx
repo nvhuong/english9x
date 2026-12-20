@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Badge, Button, EmptyState } from '../../design';
 import { ExamHttpError, examApi } from './examApi';
 import { examUiMeta } from './examMeta';
@@ -13,19 +13,28 @@ export function StartExamPage() {
   const { testVersionId = '' } = useParams();
   const { t } = useTranslation('exam');
   const navigate = useNavigate();
+  const location = useLocation();
   const [error, setError] = useState<number | null>(null);
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    const isPractice = new URLSearchParams(location.search).get('mode') === 'practice';
     examApi.start(testVersionId).then(
       (v) => {
         markFresh(v.attemptId);
-        navigate(`/exam/attempts/${v.attemptId}`, { replace: true });
+        if (isPractice) {
+          try {
+            sessionStorage.setItem(`e9x.exam.practice.${v.attemptId}`, '1');
+          } catch {
+            /* ignore */
+          }
+        }
+        navigate(`/exam/attempts/${v.attemptId}${location.search}`, { replace: true });
       },
       (e: unknown) => setError(e instanceof ExamHttpError ? e.status : 0),
     );
-  }, [testVersionId, navigate]);
+  }, [testVersionId, navigate, location.search]);
   if (error !== null) {
     return (
       <div className="mx-auto max-w-xl p-6">
@@ -98,7 +107,10 @@ function Result({ view }: { view: ExamAttemptView }) {
 export function ExamAttemptPage() {
   const { attemptId = '' } = useParams();
   const { t } = useTranslation('exam');
+  const navigate = useNavigate();
+  const location = useLocation();
   const { load, setView, refresh } = useExamAttempt(attemptId);
+  const urlPractice = new URLSearchParams(location.search).get('mode') === 'practice';
   if (load.status === 'loading') return <p role="status" className="p-8 text-center text-muted">{t('loading')}</p>;
   if (load.status === 'error') {
     return (
@@ -113,6 +125,8 @@ export function ExamAttemptPage() {
     <ExamRoom
       key={`${view.attemptId}:${view.currentSection.sectionId}`}
       view={view}
+      initialPracticeMode={urlPractice}
+      onExit={() => navigate(`/mock-exams?exam=${encodeURIComponent(view.examCode)}`)}
       onView={setView}
       onRefresh={() => void refresh()}
     />

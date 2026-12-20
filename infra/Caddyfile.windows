@@ -1,0 +1,51 @@
+{
+	skip_install_trust
+	auto_https disable_redirects
+}
+
+(e9x_proxy_routes) {
+	encode zstd gzip
+
+	@webhook path /api/telegram/webhook
+	request_body @webhook {
+		max_size 1MB
+	}
+	@upload path /api/cms/media /api/cms/import /api/cms/import/*
+	request_body @upload {
+		max_size 600MB
+	}
+	@api {
+		path /api/*
+		not path /api/telegram/webhook /api/cms/media /api/cms/import /api/cms/import/*
+	}
+	request_body @api {
+		max_size 10MB
+	}
+
+	@media {
+		method GET
+		path_regexp media ^/e9x-media/[0-9a-f-]+$
+		query X-Amz-Signature=*
+	}
+	handle @media {
+		reverse_proxy 127.0.0.1:9000 {
+			header_down Content-Security-Policy "default-src 'none'; sandbox"
+			header_down X-Content-Type-Options nosniff
+			header_down -Server
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:18080
+	}
+}
+
+# Zero-SSL-warning browser access on Windows (Chrome/Edge treats http://localhost as a Secure Context!)
+http://localhost:8080, http://127.0.0.1:8080, http://localhost:80 {
+	import e9x_proxy_routes
+}
+
+# Official HTTPS addresses (matching README https://localhost and E2E https://localhost:8443)
+https://localhost:443, https://localhost:8443 {
+	tls internal
+	import e9x_proxy_routes
+}

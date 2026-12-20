@@ -98,29 +98,28 @@ async function main() {
   if (!admin.existing) await post('staff-grant', { userId: admin.userId, role: 'SYS_ADMIN' });
   console.log(`✔ [SYS_ADMIN]  ${admin.email} (Quyền Quản trị viên tối cao)`);
 
-  // 2.2 AUTHOR (TOEIC & IELTS)
+  const ALL_EXAMS = ['TOEIC', 'TOEIC_SW', 'IELTS', 'TOEFL', 'VSTEP', 'APTIS'];
+
+  // 2.2 AUTHOR (All 6 Exams)
   const author = await getOrCreateLearner('author@english9x.vn', 'Nguyễn Tác Giả (CMS)');
-  if (!author.existing) {
-    await post('staff-grant', { userId: author.userId, role: 'AUTHOR', examCode: 'TOEIC' });
-    await post('staff-grant', { userId: author.userId, role: 'AUTHOR', examCode: 'IELTS' });
+  for (const ex of ALL_EXAMS) {
+    await post('staff-grant', { userId: author.userId, role: 'AUTHOR', examCode: ex }).catch(() => {});
   }
-  console.log(`✔ [AUTHOR]     ${author.email} (Soạn đề thi TOEIC & IELTS)`);
+  console.log(`✔ [AUTHOR]     ${author.email} (Soạn đề thi đủ 6 chứng chỉ)`);
 
-  // 2.3 REVIEWER (TOEIC & IELTS)
+  // 2.3 REVIEWER (All 6 Exams)
   const reviewer = await getOrCreateLearner('reviewer@english9x.vn', 'Trần Kiểm Duyệt');
-  if (!reviewer.existing) {
-    await post('staff-grant', { userId: reviewer.userId, role: 'REVIEWER', examCode: 'TOEIC' });
-    await post('staff-grant', { userId: reviewer.userId, role: 'REVIEWER', examCode: 'IELTS' });
+  for (const ex of ALL_EXAMS) {
+    await post('staff-grant', { userId: reviewer.userId, role: 'REVIEWER', examCode: ex }).catch(() => {});
   }
-  console.log(`✔ [REVIEWER]   ${reviewer.email} (Kiểm duyệt đề thi TOEIC & IELTS)`);
+  console.log(`✔ [REVIEWER]   ${reviewer.email} (Kiểm duyệt đề thi đủ 6 chứng chỉ)`);
 
-  // 2.4 TEACHER (TOEIC & IELTS)
+  // 2.4 TEACHER (All 6 Exams)
   const teacher = await getOrCreateLearner('teacher@english9x.vn', 'Lê Giảng Viên');
-  if (!teacher.existing) {
-    await post('staff-grant', { userId: teacher.userId, role: 'TEACHER', examCode: 'TOEIC' });
-    await post('staff-grant', { userId: teacher.userId, role: 'TEACHER', examCode: 'IELTS' });
+  for (const ex of ALL_EXAMS) {
+    await post('staff-grant', { userId: teacher.userId, role: 'TEACHER', examCode: ex }).catch(() => {});
   }
-  console.log(`✔ [TEACHER]    ${teacher.email} (Chấm điểm Writing/Speaking)`);
+  console.log(`✔ [TEACHER]    ${teacher.email} (Chấm điểm Writing/Speaking đủ 6 chứng chỉ)`);
 
   // 2.5 LEARNER
   const learner = await getOrCreateLearner('hocvien@english9x.vn', 'Hoàng Học Viên');

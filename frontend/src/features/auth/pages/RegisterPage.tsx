@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { useApi } from '../../../api/useApi';
+import { usePublicConfig } from '../../../app/usePublicConfig';
 import { Button, Input } from '../../../design';
 import i18n from '../../../i18n';
 import { AuthCard, CheckboxField, FormAlert, FormNotice } from '../components';
@@ -20,6 +21,7 @@ export default function RegisterPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const config = useAuthConfig();
+  const publicCfg = usePublicConfig();
   const location = useLocation();
   const next = safeNext(location.search);
   const loginLink = `/login${nextQuery(next)}`;
@@ -54,6 +56,26 @@ export default function RegisterPage() {
         <Button variant="secondary" loading={resend.isPending} onClick={() => { setFormError(null); resend.mutate(sentTo); }}>
           {t('register.resend')}
         </Button>
+        {publicCfg.data?.demoMode && (
+          <div
+            data-testid="register-demo-hint"
+            className="flex flex-col gap-2 rounded-2xl border border-primary/30 bg-sunken/80 p-3.5 text-xs text-ink"
+          >
+            <p className="font-bold">⚡ Môi trường Local / Demo:</p>
+            <p className="text-muted">
+              Bạn có thể đăng nhập ngay lập tức bằng tài khoản vừa tạo rồi bấm <strong>“⚡ Xác thực ngay 1 chạm”</strong> trên thanh thông báo (hoặc mở hộp thư cục bộ Mailpit tại{' '}
+              <a href="http://localhost:8025" target="_blank" rel="noreferrer" className="font-mono font-bold text-primary underline">
+                http://localhost:8025
+              </a>
+              ).
+            </p>
+            <Button asChild size="sm" variant="primary">
+              <Link to={loginLink} data-testid="btn-register-goto-login">
+                Đăng nhập ngay với {sentTo} →
+              </Link>
+            </Button>
+          </div>
+        )}
       </AuthCard>
     );
   }

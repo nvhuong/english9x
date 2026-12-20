@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { cn } from './cn';
+import { normalizeMediaUrl } from './mediaUrl';
 
 export interface AudioPlayerProps {
   /** Audio URL issued by the server for this section (played once; not re-issued). */
@@ -19,7 +20,8 @@ type Status = 'idle' | 'playing' | 'ended';
  * Listening audio, exam rules (spec §9, F27): plays ONCE. There is deliberately no pause, seek, replay or speed control;
  * only volume. If the browser pauses/seeks/changes speed, the player undoes it. Presentational: P3.4 wires it to the attempt.
  */
-export function AudioPlayer({ src, autoStart = true, onStart, onEnded, className }: AudioPlayerProps) {
+export function AudioPlayer({ src: rawSrc, autoStart = true, onStart, onEnded, className }: AudioPlayerProps) {
+  const src = normalizeMediaUrl(rawSrc);
   const { t } = useTranslation();
   const ref = useRef<HTMLAudioElement>(null);
   const lastTime = useRef(0);

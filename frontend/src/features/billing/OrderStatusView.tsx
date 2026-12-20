@@ -80,7 +80,19 @@ function ConfirmedActionLinks({ order }: { order: OrderView }) {
 }
 
 /** What the payer sees for one order: the QR, the account, the exact amount and the exact transfer note, plus which courses an AI order serves. */
-export function OrderStatusView({ order, qrSrc, qrFailed }: { order: OrderView; qrSrc: string | null; qrFailed: boolean }) {
+export function OrderStatusView({
+  order,
+  qrSrc,
+  qrFailed,
+  onDemoConfirm,
+  demoConfirmLoading = false,
+}: {
+  order: OrderView;
+  qrSrc: string | null;
+  qrFailed: boolean;
+  onDemoConfirm?: () => void;
+  demoConfirmLoading?: boolean;
+}) {
   const { t } = useTranslation('billing');
   const pending = order.status === 'PENDING_PAYMENT';
   const isAi = order.planKind === 'AI';
@@ -135,7 +147,7 @@ export function OrderStatusView({ order, qrSrc, qrFailed }: { order: OrderView; 
             <p className="text-xs font-semibold text-ink">Áp dụng cho toàn bộ khoá học trên tài khoản của bạn.</p>
           )}
           <p className="text-xs text-muted">
-            ✓ Bao gồm chấm chi tiết AI Writing &amp; Speaking trên Phòng thi ảo, Đấu trường Luyện tập 90 dạng bài và tự động phục vụ mọi khoá học bạn đăng ký thêm trong thời hạn Gói AI.
+            ✓ Bao gồm chấm chi tiết AI Writing &amp; Speaking trên Phòng thi ảo, Đấu trường Luyện tập 93 dạng bài và tự động phục vụ mọi khoá học bạn đăng ký thêm trong thời hạn Gói AI.
           </p>
         </section>
       )}
@@ -152,6 +164,29 @@ export function OrderStatusView({ order, qrSrc, qrFailed }: { order: OrderView; 
           <p className="font-extrabold">{t('order.rejected')}</p>
           {/* the administrator's text is data: shown as text only */}
           {order.rejectReason && <p data-testid="reject-reason" className="mt-1 text-sm">{t('order.reason', { reason: order.rejectReason })}</p>}
+        </div>
+      )}
+
+      {pending && onDemoConfirm && (
+        <div
+          data-testid="demo-vietqr-sandbox-banner"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-primary/35 bg-surface p-5 shadow-xs"
+        >
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-extrabold text-ink">⚡ Môi trường Local / Demo — Đối soát VietQR tức thì</span>
+            <span className="text-xs text-muted">
+              Bấm nút bên cạnh để giả lập ngân hàng xác nhận chuyển khoản VietQR và kích hoạt quyền học / Gói AI ngay lập tức.
+            </span>
+          </div>
+          <Button
+            variant="primary"
+            size="md"
+            data-testid="btn-demo-confirm-order"
+            loading={demoConfirmLoading}
+            onClick={onDemoConfirm}
+          >
+            ⚡ Xác nhận đã thanh toán VietQR ngay →
+          </Button>
         </div>
       )}
 

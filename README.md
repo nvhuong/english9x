@@ -1,6 +1,6 @@
 # English9x
 
-English test-prep platform (IELTS AC/GT + TOEIC L&R; B2C + B2B). Spec: `docs/superpowers/specs/2026-11-06-english9x-design.md`.
+Nền tảng học & luyện thi **6 hệ thống chứng chỉ ngoại ngữ quốc tế & quốc gia** (**TOEIC L&R**, **TOEIC S&W**, **IELTS Academic/GT**, **TOEFL iBT**, **VSTEP B1–B2–C1 Bộ GD&ĐT**, **British Council Aptis ESOL**; B2C + B2B). Spec: `docs/superpowers/specs/2026-11-06-english9x-design.md`.
 
 | Path | What |
 |---|---|
@@ -13,7 +13,28 @@ English test-prep platform (IELTS AC/GT + TOEIC L&R; B2C + B2B). Spec: `docs/sup
 
 ## Quickstart: Vận hành một chạm (One-Click Operations)
 
-Dự án cung cấp bộ công cụ script và Makefile tự động hóa toàn diện:
+### A. Trên Windows PowerShell (Chạy trực tiếp không cần Docker Desktop)
+
+```powershell
+# 1. Khởi động toàn bộ hệ thống (PostgreSQL, S3 Media, Mailpit, AI Grader, Spring Boot + React, Caddy)
+.\start.ps1             # hoặc .\start.ps1 -Build nếu vừa chỉnh sửa code
+
+# 2. Nạp dữ liệu mẫu 6 chứng chỉ, 8 khoá học đa chương, 93 dạng bài, 12 đề Full/Mini & dọn sạch rác E2E
+.\seed.ps1
+
+# 3. Kiểm tra sức khoẻ dịch vụ & thống kê dữ liệu
+.\status.ps1
+
+# 4. Dừng dịch vụ
+.\stop.ps1
+```
+
+Truy cập ngay trên trình duyệt:
+- **Không cảnh báo chứng chỉ SSL (Mở dùng ngay)**: **`http://localhost:8080`** (hoặc **`http://localhost`**)
+- **HTTPS chuẩn**: **`https://localhost`** hoặc **`https://localhost:8443`**
+- **Hộp thư xác thực cục bộ (Mailpit)**: **`http://localhost:8025`** *(ngoài ra trên giao diện `/login`, `/register` và `/orders/:code` đều hỗ trợ nút **Đăng nhập mẫu 1 chạm**, **Xác thực Email 1 chạm** & **Đối soát VietQR tức thì**)*
+
+### B. Trên Linux / macOS / Docker Compose
 
 ```bash
 # 1. Khởi động toàn bộ hệ thống (tự động cấu hình .env, start containers, chờ healthy)
@@ -36,20 +57,18 @@ Dự án cung cấp bộ công cụ script và Makefile tự động hóa toàn 
 ./reset.sh          # hoặc: make reset
 ```
 
-### Bảng tài khoản mẫu để đăng nhập (Mật khẩu chung: `Password123!`):
+### Bảng tài khoản mẫu để đăng nhập (Mật khẩu chung: `Password123!` hoặc bấm 1 chạm tại `/login`):
 
 | Vai trò (Role) | Email đăng nhập | Quyền hạn và Dữ liệu có sẵn |
 |---|---|---|
-| **Quản trị viên tối cao** | `admin@english9x.vn` | **SYS_ADMIN**: Quản trị toàn hệ thống, phê duyệt B2B, phân quyền |
-| **Tác giả soạn đề** | `author@english9x.vn` | **AUTHOR**: Soạn câu hỏi & đề thi TOEIC, IELTS trong CMS |
-| **Kiểm duyệt viên** | `reviewer@english9x.vn` | **REVIEWER**: Duyệt đề thi và phát hành phiên bản mới |
-| **Giáo viên chấm bài** | `teacher@english9x.vn` | **TEACHER**: Chấm bài tự luận Writing & Speaking |
-| **Học viên mẫu** | `hocvien@english9x.vn` | **LEARNER**: Đã mở sẵn 2 khóa học TOEIC & IELTS, có sẵn lịch sử thi và Radar phân tích điểm yếu |
+| **Học viên mẫu (Đủ 6 chứng chỉ + AI)** | `hocvien@english9x.vn` | **LEARNER**: Đã mở sẵn cả 8 khóa học thuộc 6 chứng chỉ (`TOEIC`, `TOEIC_SW`, `IELTS`, `TOEFL`, `VSTEP`, `APTIS`) + Gói AI toàn tài khoản |
+| **Quản trị viên tối cao** | `admin@english9x.vn` | **SYS_ADMIN**: Quản trị toàn hệ thống, nhập gói đề CSV/JSON+ZIP (`/admin/exam-import`), phê duyệt B2B & đơn hàng |
+| **Tác giả soạn đề (6 kỳ thi)** | `author@english9x.vn` | **AUTHOR**: Soạn bài học, câu hỏi & đề thi cho cả 6 chứng chỉ trong CMS |
+| **Kiểm duyệt viên (6 kỳ thi)** | `reviewer@english9x.vn` | **REVIEWER**: Duyệt đề thi và phát hành phiên bản mới cho cả 6 chứng chỉ |
+| **Giáo viên chấm bài (6 kỳ thi)** | `teacher@english9x.vn` | **TEACHER**: Chấm bài tự luận Writing & Speaking cho cả 6 chứng chỉ |
 | **Admin Trung tâm B2B** | `admin@vinastar.edu.vn` | **ORG_ADMIN**: Quản trị Trung Tâm Anh Ngữ VinaStar |
 | **Giáo viên Trung tâm B2B** | `teacher@vinastar.edu.vn` | **TEACHER**: Giáo viên trực thuộc VinaStar |
 | **Học viên Trung tâm B2B** | `student@vinastar.edu.vn` | **LEARNER**: Học viên trực thuộc VinaStar |
-
-Truy cập ngay: **`https://localhost`**
 
 ---
 

@@ -52,7 +52,7 @@ export function LearnerHomePage() {
             </div>
 
             <p className="max-w-xl text-sm leading-relaxed text-muted sm:text-base">
-              Một nền tảng — trọn bộ <strong>6 hệ thống kỳ thi chuẩn quốc tế &amp; quốc gia</strong> (<strong>TOEIC L&amp;R</strong>, <strong>TOEIC S&amp;W</strong>, <strong>IELTS</strong>, <strong>TOEFL iBT</strong>, <strong>VSTEP B1–C1</strong>, <strong>Aptis ESOL</strong>) với <strong>90 dạng bài khảo thí</strong>, AI chấm Writing &amp; Speaking 24/7 và Radar bắt bệnh điểm yếu tự động.
+              Một nền tảng — trọn bộ <strong>6 hệ thống kỳ thi chuẩn quốc tế &amp; quốc gia</strong> (<strong>TOEIC L&amp;R</strong>, <strong>TOEIC S&amp;W</strong>, <strong>IELTS</strong>, <strong>TOEFL iBT</strong>, <strong>VSTEP B1–C1</strong>, <strong>Aptis ESOL</strong>) với <strong>93 dạng bài khảo thí</strong>, AI chấm Writing &amp; Speaking 24/7 và Radar bắt bệnh điểm yếu tự động.
             </p>
 
             <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -60,7 +60,7 @@ export function LearnerHomePage() {
                 <Link to="/mock-exams">🖥️ Vào Phòng thi ảo 6 kỳ thi →</Link>
               </Button>
               <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
-                <Link to="/practice">Luyện 90 dạng bài (6 kỳ thi) →</Link>
+                <Link to="/practice">Luyện 93 dạng bài (6 kỳ thi) →</Link>
               </Button>
               <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
                 <Link to="/courses">Khám phá khoá học</Link>

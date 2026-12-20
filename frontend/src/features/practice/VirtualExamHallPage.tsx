@@ -169,6 +169,7 @@ export default function VirtualExamHallPage() {
 
   const [loaded, setLoaded] = useState<{ key: string; exams: MockExamSummary[]; error: string | null } | null>(null);
   const [lobbyExam, setLobbyExam] = useState<MockExamSummary | null>(null);
+  const [lobbyMode, setLobbyMode] = useState<'strict' | 'practice'>('strict');
   const [audioChecked, setAudioChecked] = useState(false);
   const [micStatus, setMicStatus] = useState<'idle' | 'ok' | 'unavailable'>('idle');
 
@@ -478,15 +479,23 @@ export default function VirtualExamHallPage() {
                           data-testid={`btn-direct-start-${exam.examCode}`}
                           onClick={() => navigate(`/exam/start/${exam.testVersionId}`)}
                         >
-                          ▶️ Vào thi ngay →
+                          ▶️ Thi chuẩn quốc tế →
                         </Button>
                         <Button
                           variant="secondary"
                           size="sm"
+                          data-testid={`btn-practice-start-${exam.examCode}`}
+                          onClick={() => navigate(`/exam/start/${exam.testVersionId}?mode=practice`)}
+                        >
+                          🎓 Luyện đề (Tua Audio)
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           data-testid={`btn-open-lobby-${exam.examCode}`}
                           onClick={() => openPreFlight(exam)}
                         >
-                          🎛️ Thử loa/mic
+                          🎛️ Loa/Mic
                         </Button>
                       </>
                     ) : (
@@ -617,11 +626,12 @@ export default function VirtualExamHallPage() {
                   data-testid="btn-launch-virtual-exam"
                   onClick={() => {
                     const id = lobbyExam.testVersionId;
+                    const q = lobbyMode === 'practice' ? '?mode=practice' : '';
                     setLobbyExam(null);
-                    navigate(`/exam/start/${id}`);
+                    navigate(`/exam/start/${id}${q}`);
                   }}
                 >
-                  🚀 Bắt đầu làm bài chính thức →
+                  {lobbyMode === 'practice' ? '🎓 Bắt đầu Chế độ Luyện đề →' : '🚀 Bắt đầu làm bài chính thức →'}
                 </Button>
               ) : (
                 <Button asChild variant="primary">
@@ -640,6 +650,44 @@ export default function VirtualExamHallPage() {
                 Tổng thời gian: {Math.max(1, Math.round(lobbyExam.totalDurationSec / 60))} phút •{' '}
                 {lobbyExam.sections.length} phần thi liên tiếp • {lobbyExam.totalQuestions} câu hỏi/nhiệm vụ
               </div>
+            </div>
+
+            {/* Exam Mode Selector: Strict Official Exam vs Flexible Study Practice */}
+            <div className="grid gap-2.5 sm:grid-cols-2" role="group" aria-label="Chọn chế độ làm bài">
+              <button
+                type="button"
+                data-testid="lobby-mode-strict"
+                aria-pressed={lobbyMode === 'strict'}
+                onClick={() => setLobbyMode('strict')}
+                className={cn(
+                  'cursor-pointer rounded-xl border-2 p-3 text-left transition-colors',
+                  lobbyMode === 'strict'
+                    ? 'border-primary bg-surface shadow-xs'
+                    : 'border-line bg-paper hover:bg-surface/70',
+                )}
+              >
+                <div className="text-xs font-extrabold text-ink">🔒 Chế độ Thi Thật Chuẩn Quốc Tế</div>
+                <p className="mt-1 text-[11px] text-muted">
+                  Audio phát 1 lần duy nhất (Single-Play Lock), mô phỏng 100% áp lực phòng thi thật.
+                </p>
+              </button>
+              <button
+                type="button"
+                data-testid="lobby-mode-practice"
+                aria-pressed={lobbyMode === 'practice'}
+                onClick={() => setLobbyMode('practice')}
+                className={cn(
+                  'cursor-pointer rounded-xl border-2 p-3 text-left transition-colors',
+                  lobbyMode === 'practice'
+                    ? 'border-primary bg-surface shadow-xs'
+                    : 'border-line bg-paper hover:bg-surface/70',
+                )}
+              >
+                <div className="text-xs font-extrabold text-primary">🎓 Chế độ Luyện Đề Linh Hoạt</div>
+                <p className="mt-1 text-[11px] text-muted">
+                  Mở khoá tạm dừng, tua ±5s, tốc độ 0.8x–1.2x và hiển thị trọn cụm câu hỏi cùng lúc.
+                </p>
+              </button>
             </div>
 
             {/* Hardware Checks */}

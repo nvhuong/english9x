@@ -100,6 +100,8 @@ export interface ExamRoomProps {
   view: ExamAttemptView;
   onView: (v: ExamAttemptView) => void;
   onRefresh: () => void;
+  initialPracticeMode?: boolean;
+  onExit?: () => void;
 }
 
 /**
@@ -112,7 +114,7 @@ export interface ExamRoomProps {
  *   - VSTEP     : Phần mềm thi trên máy tính chuẩn Khung 6 bậc Bộ GD&ĐT Việt Nam
  *   - APTIS     : British Council Aptis ESOL Computer Assessment
  */
-export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
+export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false, onExit }: ExamRoomProps) {
   const { t } = useTranslation('exam');
   const section = view.currentSection!;
   const interval = useQuery({
@@ -153,7 +155,42 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
   const [warn, setWarn] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [exiting, setExiting] = useState(false);
+  const [practiceMode, setPracticeMode] = useState<boolean>(() => {
+    if (initialPracticeMode) return true;
+    try {
+      return sessionStorage.getItem(`e9x.exam.practice.${view.attemptId}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [groupViewOverride, setGroupViewOverride] = useState<boolean | null>(null);
   const small = useSmallScreen();
+
+  const togglePracticeMode = () => {
+    setPracticeMode((prev) => {
+      const next = !prev;
+      try {
+        if (next) sessionStorage.setItem(`e9x.exam.practice.${view.attemptId}`, '1');
+        else sessionStorage.removeItem(`e9x.exam.practice.${view.attemptId}`);
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  const saveAndExit = async () => {
+    if (locked || exiting) return;
+    setExiting(true);
+    try {
+      await sync.flush();
+    } finally {
+      setExiting(false);
+      if (onExit) onExit();
+      else window.location.assign(`/mock-exams?exam=${encodeURIComponent(view.examCode)}`);
+    }
+  };
 
   const cur = flat[Math.min(index, flat.length - 1)];
   const curQuestionId = cur?.q.questionId;
@@ -296,22 +333,33 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
     return buckets.size >= 2 ? Array.from(buckets.values()) : [];
   }, [view.examCode, flat, sync.values]);
 
-  const isToeicQuestionSet = Boolean(
-    cur && view.examCode === 'TOEIC' && cur.g.questions.length > 1 && /^TOEIC_P[3467]_/.test(cur.q.typeCode),
+  const curKindForCluster = cur ? kindOfQuestion(cur.q.typeCode, cur.q.content) : null;
+  const canClusterGroup = Boolean(
+    cur &&
+      cur.g.questions.length > 1 &&
+      curKindForCluster !== 'SPEAKING_RESPONSE' &&
+      curKindForCluster !== 'ESSAY',
   );
+  const defaultClusterGroup = Boolean(
+    cur && ((view.examCode === 'TOEIC' && /^TOEIC_P[3467]_/.test(cur.q.typeCode)) || practiceMode),
+  );
+  const isQuestionCluster = canClusterGroup && (groupViewOverride ?? defaultClusterGroup);
   const curGroupId = cur?.g.groupId ?? '';
   const clusterEntries = useMemo(() => {
-    if (!isToeicQuestionSet || !curGroupId) return [];
+    if (!isQuestionCluster || !curGroupId) return [];
     return flat
       .map((entry, idx) => ({ ...entry, idx }))
       .filter((entry) => entry.g.groupId === curGroupId);
-  }, [isToeicQuestionSet, flat, curGroupId]);
+  }, [isQuestionCluster, flat, curGroupId]);
+
+  const curAudioId = cur ? text(cur.q.content.audioMediaId) || text(cur.g.content.audioMediaId) : '';
 
   if (!cur) return <p role="status" className="p-6">{t('empty')}</p>;
 
   const kind = kindOfQuestion(cur.q.typeCode, cur.q.content);
-  const audioId = text(cur.q.content.audioMediaId) || text(cur.g.content.audioMediaId);
-  const imageId = text(cur.q.content.imageMediaId) || text(cur.g.content.imageMediaId);
+  const audioId = curAudioId;
+  const groupImageId = text(cur.g.content.imageMediaId);
+  const imageId = text(cur.q.content.imageMediaId) || groupImageId;
   const passage = text(cur.g.content.passage);
   const speakSeconds = typeof cur.q.content.speakSeconds === 'number' ? cur.q.content.speakSeconds : 120;
   const prepareSeconds = typeof cur.q.content.prepareSeconds === 'number' ? cur.q.content.prepareSeconds : 0;
@@ -339,9 +387,9 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
   const answeredCount = navQuestions.filter((q) => q.answered).length;
   const candidateCode = `E9X-${view.attemptId.slice(0, 6).toUpperCase()}`;
 
-  const prevStepIndex = isToeicQuestionSet && clusterEntries.length > 0 ? clusterEntries[0]!.idx - 1 : index - 1;
+  const prevStepIndex = isQuestionCluster && clusterEntries.length > 0 ? clusterEntries[0]!.idx - 1 : index - 1;
   const nextStepIndex =
-    isToeicQuestionSet && clusterEntries.length > 0
+    isQuestionCluster && clusterEntries.length > 0
       ? clusterEntries[clusterEntries.length - 1]!.idx + 1
       : index + 1;
 
@@ -566,7 +614,7 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-lg bg-primary px-2.5 py-1 font-mono text-xs font-black text-on-primary">
-            {isToeicQuestionSet && clusterEntries.length > 1
+            {isQuestionCluster && clusterEntries.length > 1
               ? `Questions ${questionOffset + clusterEntries[0]!.idx + 1}–${questionOffset + clusterEntries[clusterEntries.length - 1]!.idx + 1} / ${questionOffset + flat.length}`
               : `Question ${questionOffset + index + 1} / ${questionOffset + flat.length}`}
           </span>
@@ -577,6 +625,22 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canClusterGroup && (
+            <button
+              type="button"
+              data-testid="btn-toggle-group-view"
+              aria-pressed={isQuestionCluster}
+              onClick={() => setGroupViewOverride(!isQuestionCluster)}
+              className={cn(
+                'cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors',
+                isQuestionCluster
+                  ? 'border-primary/40 bg-primary/10 text-primary'
+                  : 'border-line bg-surface text-ink hover:border-primary/40 hover:bg-sunken',
+              )}
+            >
+              {isQuestionCluster ? '1️⃣ Xem từng câu' : `📑 Xem cả cụm (${cur.g.questions.length} câu)`}
+            </button>
+          )}
           {(() => {
             const spent = questionElapsed[cur.q.questionId] ?? 0;
             const minWords = typeof cur.q.content.minWords === 'number' ? cur.q.content.minWords : 0;
@@ -622,54 +686,62 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
           {text(cur.g.content.instructions)}
         </p>
       )}
-      {audioId && !persistentAudio && <ListeningPlayer key={audioId} attemptId={view.attemptId} mediaId={audioId} />}
-      {imageId && <ExamImage key={imageId} mediaId={imageId} />}
-      {isToeicQuestionSet && clusterEntries.length > 1 ? (
-        <div data-testid="toeic-question-set" className="flex flex-col gap-4">
-          {clusterEntries.map((entry) => {
-            const qKind = kindOfQuestion(entry.q.typeCode, entry.q.content);
-            const isCurrent = entry.idx === index;
-            return (
-              <div
-                key={entry.q.questionId}
-                onClick={() => setIndex(entry.idx)}
-                className={cn(
-                  'rounded-xl border p-4 transition-colors',
-                  isCurrent ? 'border-primary bg-paper/70' : 'border-line bg-surface',
-                )}
-              >
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-extrabold text-primary">Câu {questionOffset + entry.idx + 1}</span>
-                  <button
-                    type="button"
-                    aria-pressed={flags.has(entry.q.questionId)}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      setFlags((f) => {
-                        const next = new Set(f);
-                        if (!next.delete(entry.q.questionId)) next.add(entry.q.questionId);
-                        flagStore(view.attemptId).write(next);
-                        return next;
-                      });
-                    }}
-                    className="cursor-pointer rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted hover:text-ink"
-                  >
-                    {flags.has(entry.q.questionId) ? '⚑ Đã đánh dấu' : '⚑ Đánh dấu'}
-                  </button>
+      {isQuestionCluster && clusterEntries.length > 1 ? (
+        <>
+          {groupImageId && <ExamImage key={groupImageId} mediaId={groupImageId} />}
+          <div data-testid="toeic-question-set" className="flex flex-col gap-4">
+            {clusterEntries.map((entry) => {
+              const qKind = kindOfQuestion(entry.q.typeCode, entry.q.content);
+              const qImg = text(entry.q.content.imageMediaId);
+              const isCurrent = entry.idx === index;
+              return (
+                <div
+                  key={entry.q.questionId}
+                  onClick={() => setIndex(entry.idx)}
+                  className={cn(
+                    'rounded-xl border p-4 transition-colors',
+                    isCurrent ? 'border-primary bg-paper/70' : 'border-line bg-surface',
+                  )}
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-extrabold text-primary">Câu {questionOffset + entry.idx + 1}</span>
+                    <button
+                      type="button"
+                      aria-pressed={flags.has(entry.q.questionId)}
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        setFlags((f) => {
+                          const next = new Set(f);
+                          if (!next.delete(entry.q.questionId)) next.add(entry.q.questionId);
+                          flagStore(view.attemptId).write(next);
+                          return next;
+                        });
+                      }}
+                      className="cursor-pointer rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted hover:text-ink"
+                    >
+                      {flags.has(entry.q.questionId) ? '⚑ Đã đánh dấu' : '⚑ Đánh dấu'}
+                    </button>
+                  </div>
+                  {qImg && qImg !== groupImageId && (
+                    <div className="mb-3">
+                      <ExamImage key={qImg} mediaId={qImg} />
+                    </div>
+                  )}
+                  <QuestionInput
+                    kind={qKind}
+                    content={entry.q.content}
+                    value={sync.values[entry.q.questionId]}
+                    onChange={(v) => sync.setValue(entry.q.questionId, v)}
+                    number={questionOffset + entry.idx + 1}
+                  />
                 </div>
-                <QuestionInput
-                  kind={qKind}
-                  content={entry.q.content}
-                  value={sync.values[entry.q.questionId]}
-                  onChange={(v) => sync.setValue(entry.q.questionId, v)}
-                  number={questionOffset + entry.idx + 1}
-                />
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </>
       ) : (
         <>
+          {imageId && <ExamImage key={imageId} mediaId={imageId} />}
           {kind === 'SPEAKING_RESPONSE' && (
             <QuestionInput kind={kind} content={cur.q.content} value={undefined} onChange={() => undefined} number={index + 1} />
           )}
@@ -729,6 +801,17 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
             <div className="hidden sm:block">{fontSwitcher}</div>
             <button
               type="button"
+              data-testid="btn-toggle-practice-mode"
+              aria-pressed={practiceMode}
+              onClick={togglePracticeMode}
+              title="Chế độ Luyện đề mở khoá tua/tốc độ Audio và xem cả cụm câu hỏi"
+              className="exam-bar-btn cursor-pointer rounded-lg px-2 py-1.5 text-xs font-bold sm:px-2.5"
+            >
+              <span aria-hidden="true">{practiceMode ? '🎓' : '🔒'}</span>
+              <span className="sr-only sm:not-sr-only"> {practiceMode ? 'Chế độ Luyện đề' : 'Thi nghiêm túc'}</span>
+            </button>
+            <button
+              type="button"
               data-testid="btn-toggle-scratchpad"
               aria-pressed={scratchOpen}
               onClick={() => setScratchOpen((s) => !s)}
@@ -746,6 +829,16 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
               <span aria-hidden="true">?</span>
               <span className="sr-only sm:not-sr-only"> Hướng dẫn</span>
             </button>
+            <button
+              type="button"
+              data-testid="btn-save-and-exit"
+              disabled={locked || exiting}
+              onClick={() => void saveAndExit()}
+              className="exam-bar-btn cursor-pointer rounded-lg px-2 py-1.5 text-xs font-bold disabled:opacity-50 sm:px-2.5"
+            >
+              <span aria-hidden="true">💾</span>
+              <span className="sr-only sm:not-sr-only"> {exiting ? 'Đang lưu...' : 'Lưu & Thoát'}</span>
+            </button>
             <div className="hidden rounded-lg bg-surface px-2.5 py-1 text-ink sm:block">
               <SaveStatus state={sync.state} pending={sync.pending} />
             </div>
@@ -756,8 +849,8 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
               <div className="flex items-center gap-1.5 border-l border-surface/25 pl-2">
                 <button
                   type="button"
-                  onClick={() => go(index - 1)}
-                  disabled={locked || index === 0}
+                  onClick={() => go(prevStepIndex)}
+                  disabled={locked || prevStepIndex < 0}
                   className="exam-bar-btn cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span aria-hidden="true">← </span>
@@ -765,8 +858,8 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => go(index + 1)}
-                  disabled={locked || index >= flat.length - 1}
+                  onClick={() => go(nextStepIndex)}
+                  disabled={locked || nextStepIndex >= flat.length}
                   className="exam-bar-btn cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t('nav.next')}
@@ -812,13 +905,27 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
         </div>
       )}
 
-      {/* 3. PERSISTENT SINGLE-RECORDING LISTENING BAR + ALERTS + SCRATCHPAD */}
+      {/* 3. PERSISTENT LISTENING BAR (KEEPS GROUP/SECTION AUDIO ALIVE ACROSS GROUP QUESTIONS WITHOUT OVERLAPPING TRACKS) */}
       <div className="mx-auto flex w-full max-w-[92rem] flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
-        {persistentAudio && (
+        {persistentAudio ? (
           <div hidden={audioId !== persistentAudio} className="rounded-xl border border-edge/50 bg-surface p-3 shadow-2xs">
-            <ListeningPlayer attemptId={view.attemptId} mediaId={persistentAudio} />
+            <ListeningPlayer
+              key={`${persistentAudio}:${practiceMode ? 'practice' : 'strict'}`}
+              attemptId={view.attemptId}
+              mediaId={persistentAudio}
+              practiceMode={practiceMode}
+            />
           </div>
-        )}
+        ) : audioId ? (
+          <div className="rounded-xl border border-edge/50 bg-surface p-3 shadow-2xs">
+            <ListeningPlayer
+              key={`${audioId}:${practiceMode ? 'practice' : 'strict'}`}
+              attemptId={view.attemptId}
+              mediaId={audioId}
+              practiceMode={practiceMode}
+            />
+          </div>
+        ) : null}
 
         {warn && (
           <p role="alert" className="rounded-xl border-2 border-clock-warn bg-clock-warn-bg px-4 py-2.5 text-sm font-extrabold text-clock-warn">
@@ -979,11 +1086,11 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
               </Button>
               {view.examCode !== 'TOEFL' && (
                 <>
-                  <Button variant="secondary" onClick={() => go(index - 1)} disabled={locked || index === 0}>
+                  <Button variant="secondary" onClick={() => go(prevStepIndex)} disabled={locked || prevStepIndex < 0}>
                     <span aria-hidden="true">← </span>
                     {t('nav.prev')}
                   </Button>
-                  <Button variant="secondary" onClick={() => go(index + 1)} disabled={locked || index >= flat.length - 1}>
+                  <Button variant="secondary" onClick={() => go(nextStepIndex)} disabled={locked || nextStepIndex >= flat.length}>
                     {t('nav.next')}
                     <span aria-hidden="true"> →</span>
                   </Button>

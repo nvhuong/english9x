@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { cn } from '../../design';
+import { normalizeMediaUrl } from '../../design/mediaUrl';
 
 export interface PracticeAudioPlayerProps {
   src: string;
@@ -17,7 +18,8 @@ const SPEEDS = [
  * Supports native playback bar + `-5s / +5s` quick catch-up + `0.8x / 1.0x / 1.2x` speed control.
  * (Official proctored ExamRoom keeps single-play locked `ListeningPlayer` instead.)
  */
-export function PracticeAudioPlayer({ src, label = 'Audio bài nghe' }: PracticeAudioPlayerProps) {
+export function PracticeAudioPlayer({ src: rawSrc, label = 'Audio bài nghe' }: PracticeAudioPlayerProps) {
+  const src = normalizeMediaUrl(rawSrc);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [speed, setSpeed] = useState<number>(1);
 

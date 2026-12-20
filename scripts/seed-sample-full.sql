@@ -8801,3 +8801,403 @@ BEGIN
   END IF;
 
 END $$;
+
+-- ============================================================================
+-- 14. COMPLETE 4-TO-5-CHAPTER COURSE SYLLABI, STRATEGY LESSONS & INTEGRATED
+--     MINI/FULL MOCK-EXAM MILESTONES FOR ALL 6 CERTIFICATES (8 COURSES)
+-- ============================================================================
+DO $$
+DECLARE
+  v_author_id uuid;
+  v_course_id uuid;
+  v_old_ver_id uuid;
+  v_new_ver_id uuid;
+  v_next_ver integer;
+BEGIN
+  SELECT id INTO v_author_id FROM users WHERE email = 'author@english9x.vn';
+  IF v_author_id IS NULL THEN
+    SELECT id INTO v_author_id FROM users WHERE email = 'admin@english9x.vn';
+  END IF;
+  IF v_author_id IS NULL THEN
+    SELECT id INTO v_author_id FROM users ORDER BY created_at LIMIT 1;
+  END IF;
+  IF v_author_id IS NULL THEN RETURN; END IF;
+
+  -- Ensure all 6-exam staff grants exist for author, reviewer & teacher
+  INSERT INTO role_grants(user_id, org_id, role, exam_code) SELECT u.id, NULL, 'AUTHOR', e.code FROM users u CROSS JOIN exams e WHERE u.email = 'author@english9x.vn' ON CONFLICT DO NOTHING;
+  INSERT INTO role_grants(user_id, org_id, role, exam_code) SELECT u.id, NULL, 'REVIEWER', e.code FROM users u CROSS JOIN exams e WHERE u.email = 'reviewer@english9x.vn' ON CONFLICT DO NOTHING;
+  INSERT INTO role_grants(user_id, org_id, role, exam_code) SELECT u.id, NULL, 'TEACHER', e.code FROM users u CROSS JOIN exams e WHERE u.email = 'teacher@english9x.vn' ON CONFLICT DO NOTHING;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000201') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000201', NULL, 'IELTS', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000201', '44444444-aaaa-4000-8000-000000000201', NULL, 'IELTS', 1, 'DRAFT', 'IELTS Listening Part 1–4: Bẫy Tự Sửa Đổi, Định Vị Bản Đồ A–H & Bài Giảng Học Thuật', '[{"type":"heading","level":2,"text":"1. Ba Cấp Độ Bẫy Trong 4 Phần Thi IELTS CDI Listening"},{"type":"paragraph","text":"Khác với TOEIC, bài thi IELTS Listening chỉ phát 1 lần xuyên suốt 30 phút nhưng cho phép đọc trước câu hỏi từng Part. Điểm Band 7.5–9.0 nằm ở khả năng bắt kịp tín hiệu \"Self-Correction\" (người nói tự đính chính thông tin), định hướng la bàn trên Bản đồ A–H và theo dõi từ nối học thuật ở Part 4."},{"type":"image","imageMediaId":"11111111-2222-4333-8444-000000001401","alt":"Bản đồ IELTS Listening Part 2 — Riverside Botanical Park (Zones A–H)","caption":"Bản đồ chuẩn IELTS CDI Part 2: Luôn đặt bút tại điểm xuất phát (MAIN VISITOR GATE) và đối chiếu la bàn N–S–W–E trước khi băng chạy."},{"type":"audio","audioMediaId":"11111111-2222-4333-8444-000000001452","caption":"Nghe mẫu IELTS Part 2 (Giám đốc công viên hướng dẫn sơ đồ Zones A–H — thử chỉnh tốc độ 0.8x hoặc 1.2x)"},{"type":"table","caption":"Từ khoá chuyển hướng & tự đính chính kinh điển trong IELTS Listening","header":["Phần thi","Cụm từ báo hiệu ĐÁP ÁN THẬT","Bẫy nhiễu (Distractor) cần loại"],"rows":[["Part 1: Form Completion","Actually / Come to think of it / No, wait — make that...","Con số/ngày tháng đầu tiên người gọi buột miệng đọc trước khi sửa"],["Part 2: Map Labelling (A–H)","Just across from / Immediately to the west of / Branch off towards","Nhầm bên trái/phải của người xem với hướng Đông/Tây trên la bàn"],["Part 3–4: Seminar & Lecture","What surprised researchers most was / Far more decisive is...","Ý kiến sinh viên nêu ra đầu tiên nhưng bị Giáo sư phản biện ngay sau đó"]]},{"type":"callout","kind":"tip","text":"Mẹo vàng Map Labelling: Trong 20 giây chờ trước Part 2, hãy nhẩm sẵn vị trí từng chữ cái A–H theo mốc trung tâm (ví dụ: A = Tây-Bắc, B = Đông-Bắc, E = Tây-Nam gần bờ sông) để khi băng đọc đến đâu chọn ngay lập tức."},{"type":"worked-example","title":"Giải mã bẫy Map Labelling từ cổng chính","problem":"Từ Main Visitor Gate đi thẳng lên Central Glass Conservatory, rẽ trái về phía đường đi bộ ven sông Willow River ở hướng Tây-Nam.","steps":["Xuất phát tại Main Visitor Gate (phía Nam bản đồ).","Chưa đi qua hết Conservatory mà rẽ trái về hướng Tây-Nam sát bờ sông -> Khớp chính xác vị trí ô E!","Loại D vì D nằm phía trên đường trục ngang (Tây-Bắc của cổng dưới)."],"answer":"Đáp án đúng: Zone E."},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000015"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000012"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000201', 'IELTS_L_PLAN_MAP_DIAGRAM_LABELLING', NULL, 'IELTS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000201', 'IELTS_L_FORM_NOTE_TABLE_FLOW_CHART_SUMMARY_COMPLETION', NULL, 'IELTS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000201', 'IELTS_L_MULTIPLE_CHOICE_SINGLE', NULL, 'IELTS') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000201';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000201';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000202') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000202', NULL, 'IELTS', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000202', '44444444-aaaa-4000-8000-000000000202', NULL, 'IELTS', 1, 'DRAFT', 'IELTS Reading Band 8.0+: Ma Trận TRUE / FALSE / NOT GIVEN & Tóm Tắt Từ Danh Sách A–H', '[{"type":"heading","level":2,"text":"1. Ranh Giới Sắc Lẹm Giữa FALSE/NO và NOT GIVEN"},{"type":"paragraph","text":"80% học viên kẹt ở Band 6.0–6.5 Reading vì suy diễn quá đà ở dạng TRUE / FALSE / NOT GIVEN. Nguyên tắc cốt tử của Cambridge: FALSE là khi bài đọc khẳng định điều NGƯỢC LẠI hoàn toàn; còn nếu bài đọc chỉ nhắc đến chủ thể nhưng KHÔNG đề cập mối quan hệ so sánh/nhân quả trong câu hỏi thì bắt buộc chọn NOT GIVEN."},{"type":"table","caption":"Quy tắc kiểm chứng mệnh đề 3 bước cho T/F/NG và Y/N/NG","header":["Trường hợp đối chiếu với Passage","Kết luận","Dấu hiệu từ vựng thường gặp"],"rows":[["Khớp 100% ý nghĩa thông qua từ đồng nghĩa (Paraphrase)","TRUE / YES","plummeted = fell sharply; mandatory = compulsory"],["Mâu thuẫn trực diện về số lượng, tần suất hoặc chiều nhân quả","FALSE / NO","Bài viết \"some / occasionally\" nhưng câu hỏi khẳng định \"all / exclusively\""],["Có nhắc danh từ riêng nhưng thiếu hẳn vế so sánh \"hơn/kém\" hoặc \"mục đích\"","NOT GIVEN","So sánh A đắt hơn B trong khi bài chỉ nêu giá của A"]]},{"type":"callout","kind":"trap","text":"Tuyệt đối không nhầm mã đáp án: Nếu đề yêu cầu YES / NO / NOT GIVEN (Passage 3 hỏi về quan điểm tác giả) thì phải chọn đúng YES/NO; không trộn lẫn với TRUE/FALSE của thông tin sự kiện."},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000021"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000024"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000202', 'IELTS_R_IDENTIFYING_INFORMATION', NULL, 'IELTS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000202', 'IELTS_R_IDENTIFYING_WRITERS_VIEWS', NULL, 'IELTS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000202', 'IELTS_R_MATCHING_HEADINGS', NULL, 'IELTS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000202', 'IELTS_R_SUMMARY_COMPLETION_FROM_LIST', NULL, 'IELTS') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000202';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000202';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000203') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000203', NULL, 'TOEFL', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000203', '44444444-aaaa-4000-8000-000000000203', NULL, 'TOEFL', 1, 'DRAFT', 'TOEFL iBT Reading 28–30/30: Rhetorical Purpose, Sentence Simplification & Chèn Câu [■]', '[{"type":"heading","level":2,"text":"1. Chiến Thuật 35 Phút Cho 20 Câu TOEFL Reading Ấn Bản Mới 116 Phút"},{"type":"paragraph","text":"Trong format TOEFL iBT mới (2 bài đọc học thuật × 10 câu = 35 phút), mỗi câu có ngân sách tối đa 1 phút 45 giây. Bạn không đọc toàn bài từ đầu: hãy đọc câu chủ đề từng đoạn và giải cuốn chiếu theo thứ tự đoạn văn."},{"type":"table","caption":"Công thức giải nhanh 3 dạng câu phân loại điểm 27–30","header":["Dạng câu hỏi ETS","Cách nhận diện","Chiến thuật chốt đáp án trong 60 giây"],"rows":[["Rhetorical Purpose","Why does the author mention X?","Đọc câu NGAY TRƯỚC câu chứa X: X luôn là ví dụ chứng minh cho luận điểm của câu đứng trước!"],["Sentence Simplification","Which sentence best expresses the essential information...","Xác định trục Nhân–Quả (Because/Although) của câu gốc; loại phương án làm đảo chiều nhân quả"],["Insert Text [■]","Where would the sentence best fit?","Soi đại từ neo (These adaptations / Such policies / However) nối chặt với danh từ số nhiều câu trước"]]},{"type":"callout","kind":"tip","text":"Dành trọn 2 phút 30 giây cho câu số 10 (Prose Summary — 2 điểm): Loại ngay mọi phương án chỉ nêu chi tiết lẻ của 1 đoạn duy nhất (minor detail)!"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000051"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000053"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000203', 'TOEFL_R_INFERENCE_PURPOSE', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000203', 'TOEFL_R_SENTENCE_SIMPLIFICATION', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000203', 'TOEFL_R_INSERT_TEXT', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000203';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000203';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000204') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000204', NULL, 'TOEFL', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000204', '44444444-aaaa-4000-8000-000000000204', NULL, 'TOEFL', 1, 'DRAFT', 'TOEFL iBT Listening: Tốc Ký Bài Giảng Đại Học (Cornell Notes) & Câu Hỏi Hàm Ý Giọng Điệu', '[{"type":"heading","level":2,"text":"1. Ghi Nháp Tốc Ký 2 Cột Khi Nghe Lecture Dài 4–5 Phút"},{"type":"paragraph","text":"Ở TOEFL Listening, bạn KHÔNG được xem trước câu hỏi cho tới khi file âm thanh kết thúc! Vì vậy kỹ năng mở \"Bảng nháp\" ghi nhanh cấu trúc Luận điểm – Phản biện – Ví dụ quyết định toàn bộ điểm số."},{"type":"audio","audioMediaId":"11111111-2222-4333-8444-000000001552","caption":"Bài giảng mẫu Sinh học biển TOEFL iBT (Coral Symbiosis & Thermal Resilience — luyện ghi tốc ký ý chính)"},{"type":"callout","kind":"trap","text":"Khi Giáo sư dừng lại hỏi sinh viên hoặc nói \"Hold on — think about what that actually implies...\", 95% đó chính là vị trí ETS sẽ trích xuất câu hỏi Pragmatic Function / Attitude!"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000056"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000058"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000204', 'TOEFL_L_GIST', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000204', 'TOEFL_L_DETAIL', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000204', 'TOEFL_L_FUNCTION_ATTITUDE', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000204', 'TOEFL_L_ORGANIZATION_CONNECTING', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000204';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000204';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000205') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000205', NULL, 'TOEFL', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000205', '44444444-aaaa-4000-8000-000000000205', NULL, 'TOEFL', 1, 'DRAFT', 'TOEFL iBT Speaking Tasks 1–4: Khung Phản Xạ 45–60 Giây Đạt 26–30 Điểm', '[{"type":"heading","level":2,"text":"1. Phân Bổ Từng Giây Cho 4 Nhiệm Vụ Speaking Tích Hợp"},{"type":"paragraph","text":"Giám khảo ETS & SpeechRater chấm cao tốc độ nói đều đặn (140–155 từ/phút), không ngập ngừng quá 2 giây và chuyển ý mạch lạc giữa nguồn Đọc (Reading) và nguồn Nghe (Listening)."},{"type":"audio","audioMediaId":"11111111-2222-4333-8444-000000001556","caption":"Nghe mẫu TOEFL Integrated Speaking Task 2 (Hội thoại sinh viên phản biện thông báo khuôn viên trường)"},{"type":"table","caption":"Khung thời gian vàng cho 4 Task Speaking TOEFL iBT","header":["Task","Chuẩn bị / Nói","Cấu trúc chia giây chuẩn điểm 28+"],"rows":[["Task 1: Independent Choice","15s / 45s","0–8s: Chốt lựa chọn trực diện • 8–26s: Lý do 1 + Ví dụ cá nhân • 26–45s: Lý do 2 + Kết gọn"],["Task 2: Campus Announcement","30s / 60s","0–12s: Tóm tắt thông báo trường • 12–36s: Lý do đồng tình/phản đối #1 của SV • 36–60s: Lý do #2"],["Task 3 & 4: Academic Concept","30s–20s / 60s","0–12s: Định nghĩa khái niệm • 12–36s: Thí nghiệm/Ví dụ 1 của Giáo sư • 36–60s: Ví dụ 2"]]}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000205', 'TOEFL_S_TASK1_INDEPENDENT', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000205', 'TOEFL_S_TASK2_CAMPUS', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000205', 'TOEFL_S_TASK3_ACADEMIC_CONCEPT', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000205', 'TOEFL_S_TASK4_LECTURE_SUMMARY', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000205';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000205';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000206') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000206', NULL, 'TOEFL', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000206', '44444444-aaaa-4000-8000-000000000206', NULL, 'TOEFL', 1, 'DRAFT', 'TOEFL iBT Writing: Đối Chiếu 3 Cặp Phản Biện Integrated & Academic Discussion 10 Phút', '[{"type":"heading","level":2,"text":"1. Chiến Thuật \"Contribution Mới\" Trong Writing for an Academic Discussion (10 Phút)"},{"type":"paragraph","text":"Dạng bài mới Academic Discussion chỉ kéo dài đúng 10 phút (yêu cầu ≥100 từ, lý tưởng 135–160 từ). Để đạt 5.0/5.0, bạn KHÔNG được lặp lại ý của hai sinh viên trên diễn đàn mà phải mở rộng góc nhìn mới hoặc phản biện trực tiếp điểm hạn chế của một bạn rồi đưa dẫn chứng thực tiễn."},{"type":"worked-example","title":"Khung 4 câu mở đầu & phản biện ăn điểm tối đa trong 10 phút","problem":"Giáo sư hỏi có nên đánh thuế carbon trực tiếp lên vé máy bay chặng ngắn không (Claire ủng hộ, Paul phản đối).","steps":["Câu 1 (Nêu lập trường rõ): While Paul raises a valid point about regional mobility, I strongly support short-haul aviation levies when paired with high-speed rail investment.","Câu 2–3 (Đóng góp luận điểm MỚI chưa ai nêu): Beyond ticket prices, earmarking levy revenues directly for electrified regional rail gives travelers a cleaner, faster city-center alternative.","Câu 4–5 (Ví dụ thực tế + Chốt): For instance, European corridors linking Paris and Lyon cut domestic flight demand by over half once frequent rail connections became cost-competitive."],"answer":"Đạt 145 từ trong 8 phút, dành 2 phút cuối rà lỗi chia động từ & mạo từ!"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000206', 'TOEFL_W_INTEGRATED', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000206', 'TOEFL_W_ACADEMIC_DISCUSSION', NULL, 'TOEFL') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000206';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000206';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000207') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000207', NULL, 'VSTEP', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000207', '44444444-aaaa-4000-8000-000000000207', NULL, 'VSTEP', 1, 'DRAFT', 'VSTEP Listening 3 Phần (35 Câu): Mẹo Bắt Ý Thông Báo, Hội Thoại & Bài Giảng B2–C1', '[{"type":"heading","level":2,"text":"1. Phân Bổ Chiến Thuật Cho 35 Câu Nghe VSTEP Bộ GD&ĐT"},{"type":"paragraph","text":"Phần thi Nghe VSTEP gồm 35 câu trong 40 phút (đã tính thời gian đọc câu hỏi): Phần 1 (8 thông báo ngắn — gỡ điểm B1/B2 chắc chắn), Phần 2 (3 hội thoại × 4 câu = 12 câu), Phần 3 (3 bài giảng dài × 5 câu = 15 câu phân hoá bậc C1)."},{"type":"audio","audioMediaId":"11111111-2222-4333-8444-000000001651","caption":"Nghe mẫu VSTEP Part 1 (Chùm thông báo sân bay, thư viện đại học & lịch bảo trì khu ký túc xá)"},{"type":"callout","kind":"tip","text":"Ở VSTEP chỉ cần tổng trung bình 4 kỹ năng đạt 6.0 (làm tròn đến 0.5, tức 5.75 đã được làm tròn thành 6.0!) là đỗ B2; 8.25 làm tròn thành 8.5 là đỗ C1!"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000067"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000068"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000207', 'VSTEP_L_PART1_ANNOUNCEMENT', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000207', 'VSTEP_L_PART2_CONVERSATION', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000207', 'VSTEP_L_PART3_LECTURE', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000207';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000207';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000208') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000208', NULL, 'VSTEP', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000208', '44444444-aaaa-4000-8000-000000000208', NULL, 'VSTEP', 1, 'DRAFT', 'VSTEP Reading 40 Câu / 60 Phút: Giải Nhanh Từ Vựng B2–C1 & Suy Luận Giọng Điệu Tác Giả', '[{"type":"heading","level":2,"text":"1. Quy Tắc 15 Phút / Passage Trên Màn Hình Chia Đôi"},{"type":"paragraph","text":"4 bài đọc VSTEP có độ dài 450–550 từ/bài với 10 câu hỏi/bài. Các câu hỏi từ vựng in đậm và đại từ quy chiếu (it/they/which) luôn chiếm 30% tổng điểm — hãy giải nhóm câu này trước để nắm mạch văn rồi mới chốt câu Main Idea cuối cùng."},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000071"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000072"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000208', 'VSTEP_R_INFERENCE_PURPOSE', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000208', 'VSTEP_R_VOCAB_REFERENCE', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000208';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000208';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000209') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000209', NULL, 'VSTEP', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000209', '44444444-aaaa-4000-8000-000000000209', NULL, 'VSTEP', 1, 'DRAFT', 'VSTEP Writing: Công Thức Thư Task 1 (20 Phút) & Luận Học Thuật Task 2 Hệ Số Nhân Đôi (40 Phút)', '[{"type":"heading","level":2,"text":"1. Tận Dụng Triệt Để Công Thức (Task 1 + 2 × Task 2) / 3 Của Bộ GD&ĐT"},{"type":"paragraph","text":"Task 2 chiếm tới 2/3 tổng điểm kỹ năng Viết! Tuyệt đối không sa đà viết thư Task 1 quá 20 phút. Hãy khóa gọn Task 1 trong 135–155 từ (trả lời đủ 3 gạch đầu dòng của bức thư gốc) và dồn 40 phút cho bài luận 4 đoạn ≥260 từ ở Task 2."},{"type":"table","caption":"So sánh Văn phong Thư thân mật (Informal) vs Thư trang trọng (Formal) trong VSTEP Task 1","header":["Thành phần thư","Thư gửi bạn nước ngoài (Informal)","Thư gửi Giám đốc / Ban tổ chức (Formal)"],"rows":[["Lời chào mở đầu","Dear Alex, — It was lovely to hear from you!","Dear Sir or Madam, / Dear Ms. Carter, — I am writing with regard to..."],["Đưa thông tin / Gợi ý","Why don’t we check out... / You’ll definitely love...","I would appreciate it if you could... / Furthermore, I would recommend..."],["Kết thư","Write back soon! Best wishes, Minh","I look forward to hearing from you. Yours sincerely,"]]}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000209', 'VSTEP_W_TASK1_INTERACTION', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000209', 'VSTEP_W_TASK2_ESSAY', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000209';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000209';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000210') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000210', NULL, 'VSTEP', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000210', '44444444-aaaa-4000-8000-000000000210', NULL, 'VSTEP', 1, 'DRAFT', 'VSTEP Speaking 12 Phút: Giao Tiếp Xã Hội, Biện Luận Chọn 1 Trong 3 Giải Pháp & Sơ Đồ Tư Duy', '[{"type":"heading","level":2,"text":"1. Ba Bước Chốt Điểm B2–C1 Ở Part 2 (Solution Discussion)"},{"type":"paragraph","text":"Part 2 luôn cho 1 tình huống và 3 phương án A, B, C (1 phút chuẩn bị, 3 phút nói). Đừng chỉ khen phương án mình chọn: cấu trúc ăn điểm C1 bắt buộc phải Giải thích vì sao chọn A (2 lợi ích) VÀ So sánh bác bỏ khéo léo vì sao B và C kém phù hợp hơn!"},{"type":"callout","kind":"tip","text":"Mẫu câu chuyển đoạn Part 2 C1: \"Among the three options, I firmly believe [Option A] is by far the most practical choice... While [Option B] sounds appealing at first glance, its major drawback is... Likewise, [Option C] would be less feasible because...\""}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000210', 'VSTEP_S_PART1_SOCIAL', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000210', 'VSTEP_S_PART2_SOLUTION', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000210', 'VSTEP_S_PART3_TOPIC_DEVELOPMENT', NULL, 'VSTEP') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000210';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000210';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000211') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000211', NULL, 'APTIS', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000211', '44444444-aaaa-4000-8000-000000000211', NULL, 'APTIS', 1, 'DRAFT', 'Aptis ESOL Reading B2–C: Thuật Toán Nối Xích Text Cohesion & Long-Text Heading Matching', '[{"type":"heading","level":2,"text":"1. Giải Nhanh Text Cohesion (Sắp Xếp Đoạn Văn) Không Bao Giờ Sai Dây Chuyền"},{"type":"paragraph","text":"Ở Aptis Reading Part 2, chỉ cần đặt sai 1 câu ở giữa là lệch cả chuỗi! Hãy luôn tìm cặp câu dính chặt nhau bằng \"Móc xích Đại từ – Mạo từ xác định\": \"a prototype\" luôn đứng trước \"This prototype\"; mốc thời gian quá khứ đứng trước hiện tại hoàn thành."},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000082"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000083"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000211', 'APTIS_R_TEXT_COHESION_ORDERING', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000211', 'APTIS_R_OPINION_HEADING_MATCHING', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000211';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000211';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000212') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000212', NULL, 'APTIS', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000212', '44444444-aaaa-4000-8000-000000000212', NULL, 'APTIS', 1, 'DRAFT', 'Aptis ESOL Listening 0–50: Phản Xạ Tin Nhắn Ngắn, Ghép 4 Người Nói & Độc Thoại Mức C', '[{"type":"heading","level":2,"text":"1. Tránh Bẫy Từ Khoá Trùng Lặp Ở Speaker Matching & Opinion Discussion"},{"type":"paragraph","text":"British Council thiết kế Aptis Listening tăng dần độ khó từ A1 lên C: Part 1 hỏi thông tin thực tế (giờ tàu, mã tủ đồ), Part 2 ghép 4 người nói cùng chủ đề, Part 3 phân biệt quan điểm Nam vs Nữ, và Part 4 nghe 2 độc thoại dài để trả lời 2 câu suy luận thái độ."},{"type":"audio","audioMediaId":"11111111-2222-4333-8444-000000001751","caption":"Nghe mẫu British Council Aptis Listening Part 1 (Chùm 5 tin nhắn thực tế — chú ý con số chốt sau cùng)"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000084"},{"type":"embedded-question","questionVersionId":"22222222-0000-4000-8000-000000000086"}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000212', 'APTIS_L_SHORT_MONOLOGUE', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000212', 'APTIS_L_SPEAKER_MATCHING', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000212', 'APTIS_L_OPINION_INFERENCE', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000212';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000212';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000213') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000213', NULL, 'APTIS', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000213', '44444444-aaaa-4000-8000-000000000213', NULL, 'APTIS', 1, 'DRAFT', 'Aptis ESOL Writing Part 4: Nghệ Thuật Chuyển Giọng Văn Đôi (Dual-Register Club Emails)', '[{"type":"heading","level":2,"text":"1. Tiêu Chí Quyết Định Mức B2 / C Của British Council: Register Control"},{"type":"paragraph","text":"Đặc sản độc nhất của Aptis Writing Part 4 là yêu cầu viết 2 email phản hồi CÙNG MỘT thông báo Câu lạc bộ: Email 1 (~50 từ) gửi người bạn thân trong CLB và Email 2 (120–150 từ) gửi Chủ tịch/Ban quản lý CLB. Nếu hai email dùng chung một giọng văn trung tính, bạn sẽ bị giới hạn tối đa ở B1!"},{"type":"table","caption":"Cặp cấu trúc tương phản ăn điểm tuyệt đối C1 trong Aptis Writing Part 4","header":["Ý cần diễn đạt","Email 1 — Gửi bạn thân (~50 từ)","Email 2 — Gửi Ban quản lý CLB (120–150 từ)"],"rows":[["Bày tỏ thất vọng về thông báo","Did you see the club notice? What a shame they doubled the fee!","I am writing to express my concern regarding the sudden fee increase announced yesterday."],["Đề xuất phương án thay thế","Maybe we should ask them to keep a student discount!","Might I suggest introducing a tiered membership or off-peak student pass instead?"],["Chào kết","Let me know what you think! Cheers,","Thank you for considering members’ feedback. Yours faithfully,"]]}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000213', 'APTIS_W_SHORT_TEXT_CHAT', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000213', 'APTIS_W_DUAL_REGISTER_EMAIL', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000213';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000213';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM strategy_lesson_versions WHERE id = '44444444-1111-4000-8000-000000000214') THEN
+    INSERT INTO strategy_lessons(id, owner_org_id, exam_code, created_by) VALUES ('44444444-aaaa-4000-8000-000000000214', NULL, 'APTIS', v_author_id) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO strategy_lesson_versions(id, lesson_id, owner_org_id, exam_code, version_no, status, title, blocks, created_by) VALUES ('44444444-1111-4000-8000-000000000214', '44444444-aaaa-4000-8000-000000000214', NULL, 'APTIS', 1, 'DRAFT', 'Aptis ESOL Speaking Parts 1–4: So Sánh 2 Ảnh Đôi (45s × 3) & Độc Thoại Dài 2 Phút Mức C', '[{"type":"heading","level":2,"text":"1. Kỹ Thuật Đối Chiếu Trực Diện Picture A vs Picture B Trong 45 Giây"},{"type":"paragraph","text":"Ở Aptis Speaking Part 3, đừng mất 22 giây tả hết Ảnh A rồi mới tả Ảnh B (rất dễ hết giờ trước khi kịp so sánh!). Hãy đan chéo ngay từ câu đầu tiên bằng các liên từ đối lập (Whereas / In contrast / While both photographs depict...)."},{"type":"image","imageMediaId":"11111111-2222-4333-8444-000000001702","alt":"Thẻ so sánh 2 bức ảnh British Council Aptis Speaking Part 3","caption":"Thẻ đề Aptis Speaking Part 3 chuẩn Retina: So sánh học độc lập tại nhà (Picture A) và thảo luận nhóm (Picture B)."},{"type":"callout","kind":"tip","text":"Ở Part 4 (1 phút chuẩn bị • 2 phút nói liên tục cho 3 câu hỏi trừu tượng): Hãy chia 120 giây thành 3 chặng 40s – 40s – 40s tương ứng 3 câu hỏi trên màn hình để không bao giờ bị hụt ý ở phút thứ 2."}]'::jsonb, v_author_id);
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000214', 'APTIS_S_PERSONAL_PICTURE', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    INSERT INTO strategy_lesson_types(version_id, type_code, owner_org_id, exam_code) VALUES ('44444444-1111-4000-8000-000000000214', 'APTIS_S_LONG_TURN_POSTER', NULL, 'APTIS') ON CONFLICT DO NOTHING;
+    UPDATE strategy_lesson_versions SET status = 'IN_REVIEW' WHERE id = '44444444-1111-4000-8000-000000000214';
+    UPDATE strategy_lesson_versions SET status = 'PUBLISHED' WHERE id = '44444444-1111-4000-8000-000000000214';
+  END IF;
+
+  -- Upgrade course roadmap: TOE650 (TOEIC)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'TOE650' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000200') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'Listening Part 1 & Part 2 — Phản Xạ Hình Ảnh & Bẫy Câu Hỏi Ngắn', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000101', 'Bài 1: Part 1 — Tranh tả người vs tả vật & Bẫy bị động being + V3', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 2, 'LESSON', '44444444-1111-4000-8000-000000000102', 'Bài 2: Part 2 — Phản xạ 3 từ đầu câu hỏi & Giải mã đáp án gián tiếp', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 3, 'CHAPTER_TEST', '66668888-1111-4000-8000-000000000001', 'Kiểm tra Chương 1: Mini-Test Listening Part 1 & Part 2', NULL, NULL, 'TOEIC');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'Listening Part 3 & Part 4 — Hội Thoại, Độc Thoại & Biểu Đồ Graphic', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000103', 'Bài 3: Part 3 — Nhịp đọc trước chùm 3 câu (3-2-1) & Từ điển Paraphrase', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'LESSON', '44444444-1111-4000-8000-000000000104', 'Bài 4: Part 3 & 4 — Độc thoại công sở, Câu hàm ý & Biểu đồ Graphic', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 3, 'MOCK_TEST', '88888888-1111-4000-8000-000000000050', 'Đánh giá Giữa khoá: ETS® TOEIC® Mini-Test #01 — 50 Câu Chuẩn Tỷ Lệ (30 Phút)', NULL, NULL, 'TOEIC');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'Reading Part 5 — Tốc Độ 20 Giây/Câu Ngữ Pháp & Từ Loại Thương Mại', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'LESSON', '44444444-1111-4000-8000-000000000105', 'Bài 5: Part 5 — Quy tắc Từ loại 5 giây & 10 Tính từ đuôi -ly kinh điển', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 2, 'LESSON', '44444444-1111-4000-8000-000000000106', 'Bài 6: Part 5 — Ma trận Liên từ vs Giới từ & Cụm từ thương mại', NULL, NULL, 'TOEIC');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 'Reading Part 6 — Điền Đoạn Văn & Móc Xích Chèn Câu', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 1, 'LESSON', '44444444-1111-4000-8000-000000000107', 'Bài 7: Part 6 — Quản lý 8 phút & 4 Móc xích chèn câu vào đoạn văn', NULL, NULL, 'TOEIC');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 5, 'Reading Part 7 Đa Đoạn & Thi Tốt Nghiệp Full 200 Câu Chuẩn ETS', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 5, 1, 'LESSON', '44444444-1111-4000-8000-000000000108', 'Bài 8: Part 7 — Chuỗi Chat công sở & Kỹ thuật nối cầu Đoạn đôi / Đoạn ba', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 5, 2, 'LESSON', '44444444-1111-4000-8000-000000000114', 'Bài 9: Câu hỏi Hàm ý (Implied Meaning P3–4) & Chùm 5 câu Đoạn ba (Triple Passage)', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 5, 3, 'CHAPTER_TEST', '66668888-1111-4000-8000-000000000002', 'Kiểm tra Chương 5: Mini-Test Đọc hiểu Liên đoạn Part 6 & Part 7', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 5, 4, 'MOCK_TEST', '88888888-1111-4000-8000-000000000200', 'Thi Tốt Nghiệp: ETS® TOEIC® Full Test #01 — Đề Chuẩn 200 Câu Quốc Tế (120 Phút)', NULL, NULL, 'TOEIC');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+  -- Upgrade course roadmap: TOE850 (TOEIC)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'TOE850' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000200') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'Xử Lý Bẫy Nghe Suy Luận & Biểu Đồ Graphic 850+', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000104', 'Chuyên đề 1: Bẫy đổi số liệu trên Biểu đồ / Lịch trình Part 3 & Part 4', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 2, 'LESSON', '44444444-1111-4000-8000-000000000114', 'Chuyên đề 2: Giải mã Câu hỏi Hàm ý (Implied Meaning) tốc độ 1.2x', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 3, 'MOCK_TEST', '88888888-1111-4000-8000-000000000050', 'Luyện Nước Rút: ETS® TOEIC® Mini-Test 50 Câu (30 Phút • Dự Báo 990)', NULL, NULL, 'TOEIC');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'Tối Ưu Tốc Độ Đọc Part 5–6–7 Dưới 72 Phút', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000106', 'Chuyên đề 3: Collocations Thương Mại & Đảo Ngữ Điều Kiện Nâng Cao', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'LESSON', '44444444-1111-4000-8000-000000000108', 'Chuyên đề 4: Nối Thông Tin Xuyên 3 Văn Bản (Triple Passage Q186–200)', NULL, NULL, 'TOEIC');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'Thực Chiến Đề Chuẩn Quốc Tế 200 Câu & 2-Block Simulator', 0.70, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'MOCK_TEST', '88888888-1111-4000-8000-000000000011', 'Đề Thực Chiến #1: ETS® Official 2-Block Simulator (45′ L + 75′ R)', NULL, NULL, 'TOEIC');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000200', 'Đề Thực Chiến #2: ETS® TOEIC® Full Test #01 — Đề Chuẩn 200 Câu (120 Phút)', NULL, NULL, 'TOEIC');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+  -- Upgrade course roadmap: TOESW1 (TOEIC_SW)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'TOESW1' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000300') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'TOEIC Speaking Q1–4 — Phát Âm Read Aloud & Miêu Tả Tranh Công Sở', 0.70, NULL, 'TOEIC_SW');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000111', 'Bài 1: Ngữ Điệu Read Aloud & Khung 4 Câu Miêu Tả Tranh Công Sở', NULL, NULL, 'TOEIC_SW');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'TOEIC Speaking Q5–11 — Phỏng Vấn Nhanh, Bảng Lịch Trình & Nêu Quan Điểm 60s', 0.70, NULL, 'TOEIC_SW');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000112', 'Bài 2: Phản Xạ Phỏng Vấn, Bẫy Dấu Sao (*) Lịch Trình & Opinion 60s', NULL, NULL, 'TOEIC_SW');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000350', 'Đánh giá Giữa khoá: ETS® TOEIC® S&W Mini-Test #01 — 8 Nhiệm Vụ Cốt Lõi (25 Phút)', NULL, NULL, 'TOEIC_SW');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'TOEIC Writing Q1–8 — Viết Câu Theo Cặp Từ Khoá, Email 10′ & Opinion Essay', 0.70, NULL, 'TOEIC_SW');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'LESSON', '44444444-1111-4000-8000-000000000113', 'Bài 3: Viết Câu 1 Mệnh Đề Chuẩn Từ Khoá, Email Doanh Nghiệp & Luận 300 Từ', NULL, NULL, 'TOEIC_SW');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 'Phòng Thi Workstation Thực Chiến Chuẩn 19 Nhiệm Vụ Quốc Tế', 0.70, NULL, 'TOEIC_SW');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 1, 'MOCK_TEST', '88888888-1111-4000-8000-000000000300', 'Thi Tốt Nghiệp: ETS® TOEIC® Speaking & Writing Full Test #01 — 19 Nhiệm Vụ (80 Phút)', NULL, NULL, 'TOEIC_SW');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+  -- Upgrade course roadmap: IEL600 (IELTS)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'IEL600' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000400') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'Nền Tảng IELTS Listening — Điền Biểu Mẫu & Bản Đồ Khuôn Viên A–H', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000201', 'Bài 1: Chiến Thuật Nghe Bắt Bẫy Tự Đính Chính & Định Vị Bản Đồ A–H', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000450', 'Kiểm Tra Giữa Khoá: IELTS™ Academic CDI Mini-Test #01 (35 Phút • 4 Kỹ Năng)', NULL, NULL, 'IELTS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'Nền Tảng IELTS Reading — Scanning, Gap Completion & T/F/NG', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000002', 'Bài 2: Làm Chủ Nhóm Câu Hỏi Điền Từ, Sơ Đồ & Ghép Thông Tin', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'LESSON', '44444444-1111-4000-8000-000000000202', 'Bài 3: Phân Biệt Sắc Lẹm FALSE vs NOT GIVEN Không Suy Diễn', NULL, NULL, 'IELTS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'IELTS Academic Writing Task 1 & Task 2 Chuẩn Khung PEEL', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'LESSON', 'dc41d18d-ad55-4eeb-b88b-d4f156f5b054', 'Bài 4: Cấu Trúc Bài Viết Báo Cáo Biểu Đồ Task 1 (Overview + 2 Body)', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 2, 'LESSON', 'dec4dffd-98d9-4390-ac4c-4af5ae2423c3', 'Bài 5: Phát Triển Đoạn Văn Nghị Luận Task 2 Theo Khung PEEL', NULL, NULL, 'IELTS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 'IELTS Speaking Cue Card & Thi Tổng Duyệt CDI 85 Câu', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 1, 'LESSON', '6f73a85c-bb72-4669-b3aa-f1bd8131f989', 'Bài 6: Kỹ Thuật Mở Rộng Ý Tưởng Speaking Part 2 Liên Tục 2 Phút', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000400', 'Thi Tốt Nghiệp: IELTS™ Academic CDI Full Test #01 — 85 Câu 4 Kỹ Năng (164 Phút)', NULL, NULL, 'IELTS');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+  -- Upgrade course roadmap: IEL700 (IELTS)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'IEL700' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000400') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'IELTS CDI Listening Band 7.5+ — Map A–H, Seminar Đa Giọng & Academic Lecture', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000201', 'Bài 1: Bẫy Self-Correction, Bản Đồ Công Viên A–H & Từ Nối Học Thuật Part 4', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000450', 'Luyện Nước Rút: IELTS™ Academic CDI Mini-Test #01 (35 Phút • Dự Báo Band 9.0)', NULL, NULL, 'IELTS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'IELTS CDI Reading Band 8.0+ — Đa Tương Tác & Ma Trận T/F/NG – Y/N/NG', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000002', 'Bài 2: Thực Chiến Đa Tương Tác IELTS Reading (Gap, Matching, Flow-Chart)', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'LESSON', '44444444-1111-4000-8000-000000000202', 'Bài 3: Ma Trận TRUE / FALSE / NOT GIVEN & Tóm Tắt Danh Sách A–H', NULL, NULL, 'IELTS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'IELTS Academic Writing Band 7.5+ — Biểu Đồ Đôi & Tư Duy Phản Biện PEEL', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'LESSON', 'dc41d18d-ad55-4eeb-b88b-d4f156f5b054', 'Bài 4: Cấu Trúc Writing Task 1 Chuẩn Band 7.5+ (Biểu Đồ Kết Hợp)', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 2, 'LESSON', 'dec4dffd-98d9-4390-ac4c-4af5ae2423c3', 'Bài 5: Phát Triển Đoạn Văn Task 2 Học Thuật Theo Phương Pháp PEEL', NULL, NULL, 'IELTS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 'IELTS Speaking Part 1–3 & Thi Thử Chuẩn Máy Tính CDI 85 Câu', 0.70, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 1, 'LESSON', '6f73a85c-bb72-4669-b3aa-f1bd8131f989', 'Bài 6: Mở Rộng Speaking Part 2 & Thảo Luận Trừu Tượng Part 3', NULL, NULL, 'IELTS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000400', 'Thi Tốt Nghiệp: IELTS™ Academic CDI Full Test #01 — Đề Chuẩn 85 Câu (164 Phút)', NULL, NULL, 'IELTS');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+  -- Upgrade course roadmap: TFL100 (TOEFL)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'TFL100' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000500') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'TOEFL iBT Academic Reading — 20 Câu Trong 35 Phút & Prose Summary 2 Điểm', 0.70, NULL, 'TOEFL');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000004', 'Bài 1: Thực Chiến Prose Summary (Chọn 3/6 Ý Chính — 2 Điểm) & Ordering', NULL, NULL, 'TOEFL');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 2, 'LESSON', '44444444-1111-4000-8000-000000000203', 'Bài 2: Rhetorical Purpose, Sentence Simplification & Chèn Câu [■]', NULL, NULL, 'TOEFL');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'TOEFL iBT Listening — Ghi Tốc Ký Bài Giảng Đại Học & Pragmatic Function', 0.70, NULL, 'TOEFL');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000204', 'Bài 3: Tốc Ký Cornell Notes Khi Nghe Lecture & Câu Hỏi Giọng Điệu', NULL, NULL, 'TOEFL');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000550', 'Đánh Giá Giữa Khoá: ETS® TOEFL iBT® Mini-Test #01 — 4 Kỹ Năng (30 Phút)', NULL, NULL, 'TOEFL');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'TOEFL iBT Speaking — 1 Independent + 3 Integrated Tasks (26–30/30)', 0.70, NULL, 'TOEFL');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'LESSON', '44444444-1111-4000-8000-000000000205', 'Bài 4: Khung Chia Giây 45s/60s Cho 4 Nhiệm Vụ Speaking Tích Hợp', NULL, NULL, 'TOEFL');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 'TOEFL iBT Writing (Academic Discussion 10′) & Full Test 116 Phút', 0.70, NULL, 'TOEFL');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 1, 'LESSON', '44444444-1111-4000-8000-000000000206', 'Bài 5: Đối Chiếu Integrated Writing & Chiến Thuật Academic Discussion 10 Phút', NULL, NULL, 'TOEFL');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000500', 'Thi Tốt Nghiệp: ETS® TOEFL iBT® Full Test #01 — Ấn Bản Mới 116 Phút (54 Câu)', NULL, NULL, 'TOEFL');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+  -- Upgrade course roadmap: VSTB20 (VSTEP)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'VSTB20' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000600') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'Kỹ Năng Nghe VSTEP (35 Câu / 40 Phút) — Thông Báo, Hội Thoại & Bài Giảng', 0.70, NULL, 'VSTEP');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000207', 'Bài 1: Mẹo Bắt Từ Khoá 3 Phần Nghe VSTEP & Chiến Thuật Làm Tròn Điểm 0.5', NULL, NULL, 'VSTEP');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000650', 'Kiểm Tra Giữa Khoá: VSTEP B1–B2–C1 Mini-Test #01 — 4 Kỹ Năng (35 Phút)', NULL, NULL, 'VSTEP');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'Kỹ Năng Đọc VSTEP (40 Câu / 60 Phút) — 4 Văn Bản Học Thuật B1–C1', 0.70, NULL, 'VSTEP');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000005', 'Bài 2: Chi Tiết, Đại Từ Quy Chiếu & Chèn Câu [A]–[D]', NULL, NULL, 'VSTEP');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'LESSON', '44444444-1111-4000-8000-000000000208', 'Bài 3: Giải Nhanh Từ Vựng B2–C1 & Suy Luận Thái Độ Tác Giả', NULL, NULL, 'VSTEP');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'Kỹ Năng Viết VSTEP (60 Phút) — Công Thức Trọng Số (Task 1 + 2×Task 2)/3', 0.70, NULL, 'VSTEP');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'LESSON', '44444444-1111-4000-8000-000000000209', 'Bài 4: Thư Tương Tác 20 Phút & Bài Luận Học Thuật Hệ Số Nhân Đôi 40 Phút', NULL, NULL, 'VSTEP');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 'Kỹ Năng Nói VSTEP (12 Phút) & Đề Thi Chuẩn 80 Câu Bộ GD&ĐT', 0.70, NULL, 'VSTEP');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 1, 'LESSON', '44444444-1111-4000-8000-000000000210', 'Bài 5: Giao Tiếp Xã Hội, Biện Luận Giải Pháp & Phát Triển Sơ Đồ Tư Duy', NULL, NULL, 'VSTEP');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000600', 'Thi Tốt Nghiệp: Đề Thi VSTEP B1–B2–C1 Full Test #01 — Chuẩn 80 Câu Bộ GD&ĐT (172 Phút)', NULL, NULL, 'VSTEP');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+  -- Upgrade course roadmap: APT160 (APTIS)
+  SELECT id INTO v_course_id FROM courses WHERE code = 'APT160' AND owner_org_id IS NULL;
+  IF v_course_id IS NOT NULL THEN
+    SELECT id INTO v_old_ver_id FROM course_versions WHERE course_id = v_course_id AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1;
+    IF v_old_ver_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course_lessons WHERE course_version_id = v_old_ver_id AND ref_id = '88888888-1111-4000-8000-000000000700') THEN
+      DELETE FROM course_lessons WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_chapters WHERE course_version_id IN (SELECT id FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED'));
+      DELETE FROM course_versions WHERE course_id = v_course_id AND status IN ('DRAFT', 'CHANGES_REQUESTED');
+      SELECT COALESCE(MAX(version_no), 1) + 1 INTO v_next_ver FROM course_versions WHERE course_id = v_course_id;
+      v_new_ver_id := gen_random_uuid();
+      INSERT INTO course_versions(id, course_id, owner_org_id, exam_code, version_no, status, title, description, author_display, unlock_rule, created_by) SELECT v_new_ver_id, course_id, NULL, exam_code, v_next_ver, 'DRAFT', title, description, author_display, 'FREE', created_by FROM course_versions WHERE id = v_old_ver_id;
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 'Aptis ESOL Reading (0–50) — Từ Vựng, Text Cohesion & Heading Matching', 0.70, NULL, 'APTIS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 1, 'LESSON', '44444444-1111-4000-8000-000000000006', 'Bài 1: Synonym Matching, Text Cohesion & Opinion Matching', NULL, NULL, 'APTIS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 1, 2, 'LESSON', '44444444-1111-4000-8000-000000000211', 'Bài 2: Thuật Toán Móc Xích Sắp Xếp Đoạn Văn & Long-Text Headings B2–C', NULL, NULL, 'APTIS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 'Aptis ESOL Listening (0–50) — Voicemail, Speaker Matching & Extended Monologues', 0.70, NULL, 'APTIS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 1, 'LESSON', '44444444-1111-4000-8000-000000000212', 'Bài 3: Phản Xạ Tin Nhắn Ngắn, Ghép 4 Người Nói & Độc Thoại Mức C', NULL, NULL, 'APTIS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 2, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000750', 'Đánh Giá Giữa Khoá: British Council Aptis ESOL Mini-Test #01 (30 Phút)', NULL, NULL, 'APTIS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 'Aptis ESOL Writing — Dual-Register Club Emails (Thân Mật vs Trang Trọng)', 0.70, NULL, 'APTIS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 3, 1, 'LESSON', '44444444-1111-4000-8000-000000000213', 'Bài 4: Nghệ Thuật Chuyển Giọng Văn Đôi Chinh Phục C1 Ở Writing Part 4', NULL, NULL, 'APTIS');
+      INSERT INTO course_chapters(course_version_id, position, title, pass_threshold, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 'Aptis ESOL Visual Speaking & Đề Thi Chuẩn 58 Câu British Council', 0.70, NULL, 'APTIS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 1, 'LESSON', '44444444-1111-4000-8000-000000000214', 'Bài 5: So Sánh 2 Bức Ảnh Đôi (45s × 3) & Độc Thoại Liên Tục 2 Phút', NULL, NULL, 'APTIS');
+      INSERT INTO course_lessons(course_version_id, chapter_position, position, kind, ref_id, title, max_attempts, owner_org_id, exam_code) VALUES (v_new_ver_id, 4, 2, 'MOCK_TEST', '88888888-1111-4000-8000-000000000700', 'Thi Tốt Nghiệp: British Council Aptis ESOL Full Test #01 — 58 Câu 4 Kỹ Năng (127 Phút)', NULL, NULL, 'APTIS');
+      UPDATE course_versions SET status = 'ARCHIVED'  WHERE id = v_old_ver_id;
+      UPDATE course_versions SET status = 'IN_REVIEW' WHERE id = v_new_ver_id;
+      UPDATE course_versions SET status = 'PUBLISHED' WHERE id = v_new_ver_id;
+    END IF;
+  END IF;
+
+END $$;
+
+BEGIN;
+SET LOCAL session_replication_role = replica;
+UPDATE course_chapters SET title = regexp_replace(title, '^Chương\s+\d+:\s*', '') WHERE title ~ '^Chương\s+\d+:\s*';
+COMMIT;

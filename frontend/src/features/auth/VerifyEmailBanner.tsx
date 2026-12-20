@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/useApi';
 import { useAuthStore } from '../../app/stores/auth';
+import { usePublicConfig } from '../../app/usePublicConfig';
 import { Button } from '../../design';
 
 /**
@@ -13,10 +14,25 @@ export function VerifyEmailBanner() {
   const { t } = useTranslation('auth');
   const api = useApi();
   const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const setAuthUser = useAuthStore((s) => s.setUser);
+  const publicCfg = usePublicConfig();
   const [sent, setSent] = useState(false);
   const resend = useMutation({
     mutationFn: async (email: string) => api.POST('/api/auth/verify-email/resend', { body: { email } }),
     onSuccess: () => setSent(true),
+  });
+  const instantVerify = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/auth/demo/verify-me', {
+        method: 'POST',
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      });
+      if (!res.ok) throw new Error('verify failed');
+    },
+    onSuccess: () => {
+      if (user) setAuthUser({ ...user, emailVerified: true });
+    },
   });
   if (!user || user.emailVerified) return null;
   return (
@@ -26,6 +42,17 @@ export function VerifyEmailBanner() {
         {!sent && (
           <Button size="sm" variant="secondary" loading={resend.isPending} onClick={() => resend.mutate(user.email)}>
             {t('banner.resend')}
+          </Button>
+        )}
+        {publicCfg.data?.demoMode && (
+          <Button
+            size="sm"
+            variant="primary"
+            data-testid="btn-demo-verify-email"
+            loading={instantVerify.isPending}
+            onClick={() => instantVerify.mutate()}
+          >
+            ⚡ Xác thực ngay 1 chạm
           </Button>
         )}
       </div>
