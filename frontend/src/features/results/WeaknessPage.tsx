@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useAuthStore } from '../../app/stores/auth';
 import { Badge, Button, EmptyState, cn } from '../../design';
 import { FormAlert } from '../auth/components';
 import { EXAM_CATALOG_ORDER, examUiMeta } from '../exam/examMeta';
+import { fetchNotebookSummary, type NotebookSummary } from '../practice/practiceApi';
 import { percent } from './format';
 import { useWeakness } from './queries';
 import type { Recommendation, TypeRate } from './types';
@@ -13,6 +16,17 @@ export default function WeaknessPage() {
   const [params, setParams] = useSearchParams();
   const exam = params.get('exam') ?? '';
   const q = useWeakness(exam);
+  const isAuthed = useAuthStore((s) => s.status === 'authenticated');
+  const [notebook, setNotebook] = useState<NotebookSummary | null>(null);
+
+  useEffect(() => {
+    if (!isAuthed) return;
+    const ctrl = new AbortController();
+    fetchNotebookSummary(exam || undefined, ctrl.signal)
+      .then(setNotebook)
+      .catch(() => setNotebook(null));
+    return () => ctrl.abort();
+  }, [isAuthed, exam]);
 
   const setExamFilter = (next: string) => {
     const p = new URLSearchParams(params);
@@ -65,6 +79,42 @@ export default function WeaknessPage() {
           ))}
         </div>
       </header>
+      {notebook && (notebook.wrongActive > 0 || notebook.bookmarkedCount > 0 || notebook.masteredCount > 0) && (
+        <section
+          data-testid="weakness-notebook-card"
+          className="card-bento flex flex-col gap-3.5 rounded-3xl border border-primary/30 bg-surface p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-sans text-lg font-black text-ink sm:text-xl">📕 Sổ Tay Câu Hay Sai &amp; Đánh Dấu ⭐</h2>
+              <p className="mt-0.5 text-xs text-muted sm:text-sm">
+                Đang có <strong className="text-danger">{notebook.wrongActive} câu cần làm lại</strong>,{' '}
+                <strong className="text-primary">{notebook.bookmarkedCount} câu đánh dấu sao</strong> và{' '}
+                <strong className="text-success">{notebook.masteredCount} câu đã khắc phục</strong>.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {notebook.wrongActive > 0 && (
+                <Button asChild variant="primary" size="sm">
+                  <Link
+                    to={`/practice?mode=notebook${exam ? `&exam=${encodeURIComponent(exam)}` : ''}&filter=WRONG`}
+                    data-testid="btn-weakness-retry-all-wrong"
+                  >
+                    🔄 Luyện lại toàn bộ {notebook.wrongActive} câu sai →
+                  </Link>
+                </Button>
+              )}
+              {notebook.bookmarkedCount > 0 && (
+                <Button asChild variant="secondary" size="sm">
+                  <Link to={`/practice?mode=notebook${exam ? `&exam=${encodeURIComponent(exam)}` : ''}&filter=BOOKMARKED`}>
+                    ⭐ Mở câu đã lưu ({notebook.bookmarkedCount})
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
       {q.isPending && <p role="status" className="text-sm font-medium text-muted">{t('weakness.loading')}</p>}
       {q.isError && (
         <div className="flex flex-col items-start gap-2">
@@ -120,13 +170,24 @@ function Rates({ types }: { types: TypeRate[] }) {
                   </div>
                 </td>
                 <td className="py-3 text-right">
-                  <Link
-                    to={`/practice?type=${encodeURIComponent(r.typeCode)}`}
-                    data-testid={`drill-weak-type-${r.typeCode}`}
-                    className="inline-flex items-center gap-1 rounded-xl border border-edge bg-paper px-3 py-1.5 text-xs font-extrabold text-primary no-underline transition-colors hover:border-primary hover:bg-sunken"
-                  >
-                    🎯 Luyện bấm giờ →
-                  </Link>
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                    {r.total > r.correct && (
+                      <Link
+                        to={`/practice?mode=notebook&type=${encodeURIComponent(r.typeCode)}&filter=WRONG`}
+                        data-testid={`retry-wrong-type-${r.typeCode}`}
+                        className="inline-flex items-center gap-1 rounded-xl border border-danger/40 bg-danger-bg/60 px-2.5 py-1.5 text-xs font-extrabold text-danger no-underline transition-colors hover:bg-danger-bg"
+                      >
+                        🔄 Làm lại {r.total - r.correct} câu sai
+                      </Link>
+                    )}
+                    <Link
+                      to={`/practice?type=${encodeURIComponent(r.typeCode)}`}
+                      data-testid={`drill-weak-type-${r.typeCode}`}
+                      className="inline-flex items-center gap-1 rounded-xl border border-edge bg-paper px-3 py-1.5 text-xs font-extrabold text-primary no-underline transition-colors hover:border-primary hover:bg-sunken"
+                    >
+                      🎯 Luyện bấm giờ →
+                    </Link>
+                  </div>
                 </td>
               </tr>
             );

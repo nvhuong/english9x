@@ -38,6 +38,11 @@ export interface PracticeExerciseView {
   stimulus?: PracticeStimulus | null;
   groupVersionId?: string | null;
   groupPosition?: number | null;
+  bookmarked?: boolean | null;
+  note?: string | null;
+  wrongCount?: number | null;
+  mastered?: boolean | null;
+  lastSource?: string | null;
 }
 
 export interface PracticeCheckResult {
@@ -50,6 +55,35 @@ export interface PracticeCheckResult {
   transcript?: string | null;
   sampleAnswer?: string | null;
   wordCount?: number | null;
+  bookmarked?: boolean | null;
+  wrongCount?: number | null;
+  mastered?: boolean | null;
+  newlyMastered?: boolean | null;
+}
+
+export interface NotebookBucket {
+  examCode: string;
+  sectionCode: string;
+  typeCode: string;
+  typeName: string;
+  wrongActive: number;
+  bookmarkedCount: number;
+  masteredCount: number;
+}
+
+export interface NotebookSummary {
+  wrongActive: number;
+  bookmarkedCount: number;
+  masteredCount: number;
+  buckets: NotebookBucket[];
+}
+
+export interface BookmarkState {
+  questionVersionId: string;
+  bookmarked: boolean;
+  note?: string | null;
+  wrongCount: number;
+  mastered: boolean;
 }
 
 export interface PracticeAiGradeResult {
@@ -116,9 +150,12 @@ export async function fetchPracticeExercises(params: PracticeFilterParams = {}, 
   if (params.autoScoredOnly) qs.set('autoScoredOnly', 'true');
   if (params.limit) qs.set('limit', String(params.limit));
   const query = qs.toString();
+  const tok = useAuthStore.getState().accessToken;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (tok) headers.Authorization = `Bearer ${tok}`;
   const res = await fetch(`/api/practice/exercises${query ? `?${query}` : ''}`, {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers,
     signal,
   });
   if (!res.ok) {
@@ -128,15 +165,90 @@ export async function fetchPracticeExercises(params: PracticeFilterParams = {}, 
 }
 
 export async function checkPracticeExercise(questionVersionId: string, answer: Json): Promise<PracticeCheckResult> {
+  const tok = useAuthStore.getState().accessToken;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (tok) headers.Authorization = `Bearer ${tok}`;
   const res = await fetch('/api/practice/check', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers,
     body: JSON.stringify({ questionVersionId, answer }),
   });
   if (!res.ok) {
     throw new Error(`Failed to check practice answer (${res.status})`);
   }
   return (await res.json()) as PracticeCheckResult;
+}
+
+export async function fetchNotebookSummary(examCode?: string, signal?: AbortSignal): Promise<NotebookSummary> {
+  const tok = useAuthStore.getState().accessToken;
+  if (!tok) {
+    return { wrongActive: 0, bookmarkedCount: 0, masteredCount: 0, buckets: [] };
+  }
+  const qs = new URLSearchParams();
+  if (examCode) qs.set('examCode', examCode);
+  const res = await fetch(`/api/practice/notebook/summary${qs.toString() ? `?${qs.toString()}` : ''}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${tok}` },
+    signal,
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load notebook summary (${res.status})`);
+  }
+  return (await res.json()) as NotebookSummary;
+}
+
+export interface NotebookFilterParams {
+  examCode?: string;
+  sectionCode?: string;
+  typeCode?: string;
+  filter?: 'WRONG' | 'BOOKMARKED' | 'MASTERED' | 'ALL';
+  attemptId?: string;
+  limit?: number;
+}
+
+export async function fetchNotebookExercises(params: NotebookFilterParams = {}, signal?: AbortSignal): Promise<PracticeExerciseView[]> {
+  const tok = useAuthStore.getState().accessToken;
+  if (!tok) return [];
+  const qs = new URLSearchParams();
+  if (params.examCode) qs.set('examCode', params.examCode);
+  if (params.sectionCode) qs.set('sectionCode', params.sectionCode);
+  if (params.typeCode) qs.set('typeCode', params.typeCode);
+  if (params.filter) qs.set('filter', params.filter);
+  if (params.attemptId) qs.set('attemptId', params.attemptId);
+  if (params.limit) qs.set('limit', String(params.limit));
+  const res = await fetch(`/api/practice/notebook/exercises${qs.toString() ? `?${qs.toString()}` : ''}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${tok}` },
+    signal,
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load notebook exercises (${res.status})`);
+  }
+  return (await res.json()) as PracticeExerciseView[];
+}
+
+export async function toggleQuestionBookmark(
+  questionVersionId: string,
+  bookmarked?: boolean,
+  note?: string | null,
+): Promise<BookmarkState> {
+  const tok = useAuthStore.getState().accessToken;
+  if (!tok) {
+    throw new Error('Hãy đăng nhập để lưu câu hỏi vào Sổ tay cá nhân.');
+  }
+  const res = await fetch('/api/practice/notebook/bookmark', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${tok}`,
+    },
+    body: JSON.stringify({ questionVersionId, bookmarked, note }),
+  });
+  if (!res.ok) {
+    throw new Error(`Không lưu được Sổ tay (${res.status})`);
+  }
+  return (await res.json()) as BookmarkState;
 }
 
 export interface MockExamSectionSummary {

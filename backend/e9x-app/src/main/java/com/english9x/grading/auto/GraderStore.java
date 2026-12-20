@@ -85,13 +85,18 @@ class GraderStore {
                        (select aq.question_id from attempt_questions aq
                          where aq.attempt_id = ? and aq.question_version_id = m.question_version_id and aq.section_code = m.section_code
                          order by aq.question_id limit 1) as question_id
-                  from (select distinct tp.section_code, i.question_version_id
+                  from (select tp.section_code,
+                               i.question_version_id,
+                               min(tp.position) as p_pos,
+                               min(g.position) as g_pos,
+                               min(i.position) as i_pos
                           from test_parts tp
                           join test_part_groups g on g.test_version_id = tp.test_version_id and g.part_position = tp.position
                           join question_group_items i on i.group_version_id = g.group_version_id
-                         where tp.test_version_id = ?) m
+                         where tp.test_version_id = ?
+                         group by tp.section_code, i.question_version_id) m
                   left join question_versions v on v.id = m.question_version_id
-                 order by m.section_code, m.question_version_id
+                 order by m.p_pos, m.g_pos, m.i_pos, m.question_version_id
                 """, (rs, n) -> {
             UUID versionId = rs.getObject("question_version_id", UUID.class);
             if (rs.getString("type_code") == null) {

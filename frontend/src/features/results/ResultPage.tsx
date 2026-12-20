@@ -4,7 +4,11 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiProblemError } from '../../api/problem';
 import { Badge, Button, EmptyState, cn, type BadgeTone } from '../../design';
 import { FormAlert } from '../auth/components';
+import { FormattedPassage } from '../exam/FormattedPassage';
+import { ZoomableImage } from '../exam/ZoomableImage';
 import { examUiMeta } from '../exam/examMeta';
+import { PracticeAudioPlayer } from '../practice/PracticeAudioPlayer';
+import { toggleQuestionBookmark } from '../practice/practiceApi';
 import { aiCriteriaRows, answerText, criteriaRows, feedbackText, keySlots, transcriptText } from './format';
 import { useAttemptResult, useUnlockAi } from './queries';
 import type { AttemptResult, ProductiveFeedback, QuestionResult, ScoreLabel, SkillScore } from './types';
@@ -223,7 +227,7 @@ function Result({ r, onRefresh }: { r: AttemptResult; onRefresh: () => void }) {
           )}
 
           <Scores skills={r.skills} scaleBadge={EXAM_SCALE_LABEL[r.examCode] ?? meta.fullLabel} />
-          <Questions questions={r.questions} />
+          <Questions examCode={r.examCode} attemptId={r.attemptId} questions={r.questions} />
           <Feedback feedback={r.feedback} />
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-4 print:hidden">
             <div className="flex flex-wrap items-center gap-2">
@@ -296,53 +300,379 @@ function Scores({ skills, scaleBadge }: { skills: SkillScore[]; scaleBadge: stri
   );
 }
 
-function Questions({ questions }: { questions: QuestionResult[] }) {
+function derivePartBadge(examCode: string, q: QuestionResult): string {
+  if (examCode === 'TOEIC') {
+    const m = /^TOEIC_(P[1-7])_/.exec(q.typeCode);
+    if (m) return m[1]!;
+  }
+  return q.sectionCode;
+}
+
+function Questions({
+  examCode,
+  attemptId,
+  questions,
+}: {
+  examCode: string;
+  attemptId: string;
+  questions: QuestionResult[];
+}) {
   const { t } = useTranslation('results');
   const [wrongOnly, setWrongOnly] = useState(false);
-  const shown = useMemo(() => questions.map((q, i) => ({ q, n: i + 1 })).filter(({ q }) => !wrongOnly || (q.scored && !q.correct)), [questions, wrongOnly]);
+  const [partFilter, setPartFilter] = useState<string>('');
+  const [starredOverrides, setStarredOverrides] = useState<Record<string, boolean>>({});
+  const [savingStarId, setSavingStarId] = useState<string | null>(null);
+
+  const stats = useMemo(() => {
+    let right = 0;
+    let wrong = 0;
+    let blank = 0;
+    for (const q of questions) {
+      if (!q.scored) continue;
+      if (q.correct) right += 1;
+      else if (answerText(q.answer) === '') blank += 1;
+      else wrong += 1;
+    }
+    return { right, wrong, blank, wrongOrBlank: wrong + blank };
+  }, [questions]);
+
+  const partBuckets = useMemo(() => {
+    const map = new Map<string, { code: string; total: number; wrong: number }>();
+    for (const q of questions) {
+      const code = derivePartBadge(examCode, q);
+      const cur = map.get(code) ?? { code, total: 0, wrong: 0 };
+      cur.total += 1;
+      if (q.scored && !q.correct) cur.wrong += 1;
+      map.set(code, cur);
+    }
+    return map.size >= 2 ? Array.from(map.values()) : [];
+  }, [examCode, questions]);
+
+  const shown = useMemo(
+    () =>
+      questions
+        .map((q, i) => ({ q, n: i + 1, part: derivePartBadge(examCode, q) }))
+        .filter(({ q, part }) => (!wrongOnly || (q.scored && !q.correct)) && (!partFilter || part === partFilter)),
+    [questions, wrongOnly, partFilter, examCode],
+  );
+
   if (questions.length === 0) return null;
+
+  const isStarred = (q: QuestionResult) => {
+    if (!q.questionVersionId) return false;
+    return starredOverrides[q.questionVersionId] ?? Boolean(q.bookmarked);
+  };
+
+  const onToggleStar = async (q: QuestionResult) => {
+    if (!q.questionVersionId) return;
+    const next = !isStarred(q);
+    setSavingStarId(q.questionVersionId);
+    try {
+      const res = await toggleQuestionBookmark(q.questionVersionId, next);
+      setStarredOverrides((prev) => ({ ...prev, [q.questionVersionId!]: res.bookmarked }));
+    } catch {
+      /* ignore transient network error */
+    } finally {
+      setSavingStarId(null);
+    }
+  };
+
   return (
-    <section aria-labelledby="questions-h" className="flex flex-col gap-4">
+    <section aria-labelledby="questions-h" data-testid="post-exam-review-section" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="questions-h" className="font-sans text-xl font-black tracking-tight text-ink">{t('attempt.questionsTitle')}</h2>
           <p className="text-sm text-muted">{t('attempt.questionsHint')}</p>
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2 text-sm font-bold text-ink shadow-xs">
-          <input type="checkbox" className="size-4 accent-primary" checked={wrongOnly} onChange={(e) => setWrongOnly(e.target.checked)} />
-          {t('attempt.filterWrong')}
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {stats.wrongOrBlank > 0 && (
+            <Button asChild variant="primary" size="sm">
+              <Link
+                to={`/practice?mode=notebook&exam=${encodeURIComponent(examCode)}&attemptId=${encodeURIComponent(attemptId)}&filter=WRONG`}
+                data-testid="btn-retry-attempt-mistakes"
+              >
+                🔄 Luyện lại {stats.wrongOrBlank} câu sai / bỏ trống →
+              </Link>
+            </Button>
+          )}
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2 text-sm font-bold text-ink shadow-xs">
+            <input type="checkbox" className="size-4 accent-primary" checked={wrongOnly} onChange={(e) => setWrongOnly(e.target.checked)} />
+            {t('attempt.filterWrong')}
+          </label>
+        </div>
       </div>
-      <ol className="flex flex-col gap-3">
-        {shown.map(({ q, n }) => (
-          <QuestionRow key={`${q.questionId ?? n}`} q={q} n={n} />
-        ))}
+
+      {/* Summary counters + Part filter chips + Color-coded Question Jump Matrix */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-2xs print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-lg bg-success-bg px-2.5 py-1 text-success">✓ Đúng: {stats.right}</span>
+            <span className="rounded-lg bg-danger-bg px-2.5 py-1 text-danger">✕ Sai: {stats.wrong}</span>
+            <span className="rounded-lg bg-sunken px-2.5 py-1 text-muted">○ Bỏ trống: {stats.blank}</span>
+          </div>
+          <span className="text-muted">Bấm vào số câu để nhảy nhanh • Nghe lại Audio 0.8x–1.2x &amp; lưu Sổ tay ⭐</span>
+        </div>
+
+        {partBuckets.length >= 2 && (
+          <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap" data-testid="review-part-filters">
+            <button
+              type="button"
+              aria-pressed={partFilter === ''}
+              onClick={() => setPartFilter('')}
+              className={cn(
+                'shrink-0 cursor-pointer rounded-xl border px-3 py-1 text-xs font-bold transition-colors',
+                partFilter === ''
+                  ? 'border-primary bg-primary text-on-primary'
+                  : 'border-line bg-paper text-ink hover:border-primary/40',
+              )}
+            >
+              Tất cả ({questions.length})
+            </button>
+            {partBuckets.map((b) => (
+              <button
+                key={b.code}
+                type="button"
+                data-testid={`review-part-${b.code}`}
+                aria-pressed={partFilter === b.code}
+                onClick={() => setPartFilter(partFilter === b.code ? '' : b.code)}
+                className={cn(
+                  'shrink-0 cursor-pointer rounded-xl border px-3 py-1 text-xs font-bold transition-colors',
+                  partFilter === b.code
+                    ? 'border-primary bg-primary text-on-primary'
+                    : 'border-line bg-paper text-ink hover:border-primary/40',
+                )}
+              >
+                {b.code} ({b.total}{b.wrong > 0 ? ` • ${b.wrong} sai` : ''})
+              </button>
+            ))}
+          </div>
+        )}
+
+        {questions.length > 3 && (
+          <div
+            data-testid="post-exam-jump-grid"
+            className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto border-t border-line pt-2.5 pr-1"
+          >
+            {questions.map((q, idx) => {
+              const num = idx + 1;
+              const isBlank = answerText(q.answer) === '';
+              return (
+                <a
+                  key={`${q.questionId ?? num}`}
+                  href={`#review-q-${num}`}
+                  onClick={(ev) => {
+                    ev.preventDefault();
+                    if (wrongOnly && q.scored && q.correct) setWrongOnly(false);
+                    const p = derivePartBadge(examCode, q);
+                    if (partFilter && partFilter !== p) setPartFilter('');
+                    setTimeout(() => {
+                      document.getElementById(`review-q-${num}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 30);
+                  }}
+                  className={cn(
+                    'inline-flex size-7 items-center justify-center rounded-lg border font-mono text-[11px] font-extrabold no-underline transition-transform hover:scale-105',
+                    !q.scored
+                      ? 'border-line bg-sunken text-ink'
+                      : q.correct
+                        ? 'border-success/40 bg-success-bg text-success'
+                        : isBlank
+                          ? 'border-line bg-paper text-muted'
+                          : 'border-danger/40 bg-danger-bg text-danger',
+                  )}
+                >
+                  {num}
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <ol className="flex flex-col gap-3.5">
+        {shown.map(({ q, n, part }, idx) => {
+          const groupId = q.groupVersionId ?? null;
+          const prevGroupId = idx > 0 ? (shown[idx - 1]?.q.groupVersionId ?? null) : null;
+          const showSharedStimulus = Boolean(
+            q.stimulus &&
+              (q.stimulus.passage || q.stimulus.audioUrl || q.stimulus.imageUrl) &&
+              (!groupId || groupId !== prevGroupId),
+          );
+          return (
+            <QuestionRow
+              key={`${q.questionVersionId ?? q.questionId ?? n}`}
+              q={q}
+              n={n}
+              part={part}
+              showSharedStimulus={showSharedStimulus}
+              starred={isStarred(q)}
+              savingStar={savingStarId === q.questionVersionId}
+              onToggleStar={() => void onToggleStar(q)}
+            />
+          );
+        })}
       </ol>
     </section>
   );
 }
 
-function QuestionRow({ q, n }: { q: QuestionResult; n: number }) {
+function QuestionRow({
+  q,
+  n,
+  part,
+  showSharedStimulus,
+  starred,
+  savingStar,
+  onToggleStar,
+}: {
+  q: QuestionResult;
+  n: number;
+  part: string;
+  showSharedStimulus: boolean;
+  starred: boolean;
+  savingStar: boolean;
+  onToggleStar: () => void;
+}) {
   const { t } = useTranslation('results');
   const given = answerText(q.answer);
   const slots = keySlots(q.correctAnswer, t('attempt.alternatives'));
+
+  const contentObj = q.content && typeof q.content === 'object' && !Array.isArray(q.content) ? q.content : null;
+  const stem = typeof contentObj?.stem === 'string' ? contentObj.stem : typeof contentObj?.prompt === 'string' ? contentObj.prompt : null;
+  const quoted = typeof contentObj?.quotedMessage === 'string' ? contentObj.quotedMessage : null;
+  const rawOptions = Array.isArray(contentObj?.options) ? contentObj.options : [];
+  const options = rawOptions
+    .filter((o): o is { key: string; text: string } => Boolean(o && typeof o === 'object' && !Array.isArray(o) && typeof o.key === 'string' && typeof o.text === 'string'));
+  const correctKeySet = new Set(
+    Array.isArray(q.correctAnswer) && Array.isArray(q.correctAnswer[0])
+      ? (q.correctAnswer[0] as unknown[]).map((x) => String(x).toUpperCase())
+      : slots.map((s) => s.toUpperCase()),
+  );
+  const givenKeySet = new Set(
+    typeof q.answer === 'string'
+      ? [q.answer.toUpperCase()]
+      : Array.isArray(q.answer)
+        ? q.answer.map((x) => String(x).toUpperCase())
+        : [],
+  );
+
+  const directAudio = q.audioUrl ?? (showSharedStimulus ? q.stimulus?.audioUrl : null) ?? null;
+  const directImage = q.imageUrl ?? (showSharedStimulus ? q.stimulus?.imageUrl : null) ?? null;
+
   return (
-    <li data-testid="question-result" data-correct={q.scored ? String(q.correct) : 'n/a'} className="card-bento flex flex-col gap-2.5 rounded-3xl p-5">
+    <li
+      id={`review-q-${n}`}
+      data-testid="question-result"
+      data-correct={q.scored ? String(q.correct) : 'n/a'}
+      className="card-bento flex flex-col gap-3 rounded-3xl p-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-sans font-extrabold text-ink">{t('attempt.question', { n })} · <span className="font-medium text-muted">{q.typeName}</span></span>
-        {q.scored ? <Badge tone={q.correct ? 'mint' : 'danger'}>{q.correct ? t('attempt.right') : t('attempt.wrong')}</Badge> : <Badge>{t('attempt.notAutoScored')}</Badge>}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg bg-sunken px-2 py-0.5 font-mono text-xs font-black text-primary">{part}</span>
+          <span className="font-sans font-extrabold text-ink">
+            {t('attempt.question', { n })} · <span className="font-medium text-muted">{q.typeName}</span>
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {q.questionVersionId && (
+            <button
+              type="button"
+              data-testid="btn-bookmark-review-question"
+              aria-pressed={starred}
+              disabled={savingStar}
+              onClick={onToggleStar}
+              className={cn(
+                'cursor-pointer rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors print:hidden',
+                starred
+                  ? 'border-primary bg-primary text-on-primary'
+                  : 'border-line bg-surface text-ink hover:border-primary/50 hover:bg-sunken',
+              )}
+            >
+              {starred ? '★ Đã lưu Sổ tay' : '☆ Lưu Sổ tay'}
+            </button>
+          )}
+          {q.scored ? (
+            <Badge tone={q.correct ? 'mint' : 'danger'}>{q.correct ? t('attempt.right') : t('attempt.wrong')}</Badge>
+          ) : (
+            <Badge>{t('attempt.notAutoScored')}</Badge>
+          )}
+        </div>
       </div>
-      <p className="text-sm text-ink">
-        <span className="font-bold">{t('attempt.yourAnswer')}: </span>
-        {given === '' ? <span className="text-muted">{t('attempt.noAnswer')}</span> : given}
-      </p>
-      {q.scored && slots.length > 0 && (
-        <p className="text-sm text-ink">
-          <span className="font-bold text-success">{t('attempt.correctAnswer')}: </span>
-          {slots.join(' · ')}
-        </p>
+
+      {/* Shared Passage / Audio / Graphic Image for Post-Exam Detailed Study */}
+      {(directAudio || directImage || (showSharedStimulus && q.stimulus?.passage)) && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-3.5 sm:p-4">
+          {showSharedStimulus && q.stimulus?.title && (
+            <p className="text-xs font-extrabold uppercase tracking-wider text-primary">{q.stimulus.title}</p>
+          )}
+          {directAudio && <PracticeAudioPlayer src={directAudio} label={`Nghe lại Câu ${n} (${q.typeName})`} />}
+          {directImage && <ZoomableImage src={directImage} alt={`Hình minh hoạ Câu ${n}`} />}
+          {showSharedStimulus && q.stimulus?.passage && (
+            <div className="max-h-96 overflow-y-auto pr-1 text-sm leading-relaxed text-ink">
+              <FormattedPassage
+                passage={q.stimulus.passage}
+                activeGap={
+                  typeof contentObj?.gapNumber === 'number' || typeof contentObj?.gapNumber === 'string'
+                    ? contentObj.gapNumber
+                    : undefined
+                }
+              />
+            </div>
+          )}
+        </div>
       )}
-      {q.scored && <p className="text-xs font-medium text-muted">{t('attempt.points', { earned: q.earned, max: q.max })}</p>}
+
+      {/* Question Stem & Full Option Comparison */}
+      {stem && <p className="font-sans text-sm font-bold leading-relaxed text-ink sm:text-base">{stem}</p>}
+      {quoted && (
+        <blockquote className="rounded-xl border-l-4 border-primary bg-sunken/70 px-3.5 py-2 text-sm italic text-ink">
+          &ldquo;{quoted}&rdquo;
+        </blockquote>
+      )}
+
+      {options.length > 0 && (
+        <ul data-testid="review-options-list" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+          {options.map((opt) => {
+            const keyUp = opt.key.toUpperCase();
+            const isKey = correctKeySet.has(keyUp);
+            const isChosen = givenKeySet.has(keyUp);
+            return (
+              <li
+                key={opt.key}
+                className={cn(
+                  'flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs sm:text-sm',
+                  isKey
+                    ? 'border-success/50 bg-success-bg/70 font-bold text-ink'
+                    : isChosen
+                      ? 'border-danger/50 bg-danger-bg/60 font-semibold text-ink'
+                      : 'border-line bg-surface text-ink',
+                )}
+              >
+                <span>
+                  <strong className="mr-1.5 font-mono">({opt.key})</strong>
+                  {opt.text !== `(${opt.key})` ? opt.text : 'Phương án âm thanh'}
+                </span>
+                {isKey && <span className="shrink-0 text-xs font-extrabold text-success">✓ Đúng</span>}
+                {!isKey && isChosen && <span className="shrink-0 text-xs font-extrabold text-danger">✕ Bạn chọn</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+        <p className="text-ink">
+          <span className="font-bold">{t('attempt.yourAnswer')}: </span>
+          {given === '' ? <span className="text-muted">{t('attempt.noAnswer')}</span> : given}
+        </p>
+        {q.scored && slots.length > 0 && (
+          <p className="text-ink">
+            <span className="font-bold text-success">{t('attempt.correctAnswer')}: </span>
+            {slots.join(' · ')}
+          </p>
+        )}
+        {q.scored && <p className="text-xs font-medium text-muted">{t('attempt.points', { earned: q.earned, max: q.max })}</p>}
+      </div>
+
       {q.explanation && (
         <div className="rounded-2xl border border-tip/20 bg-tip-bg/60 p-3.5 text-sm text-ink">
           <p className="font-extrabold text-tip">{t('attempt.explanation')}</p>
@@ -350,7 +680,7 @@ function QuestionRow({ q, n }: { q: QuestionResult; n: number }) {
         </div>
       )}
       {q.transcript && (
-        <details className="rounded-2xl border border-line bg-sunken/70 p-3.5 text-sm text-ink">
+        <details open={q.scored && !q.correct} className="rounded-2xl border border-line bg-sunken/70 p-3.5 text-sm text-ink">
           <summary className="cursor-pointer font-bold">{t('attempt.transcript')}</summary>
           <p className="mt-2 whitespace-pre-wrap">{q.transcript}</p>
         </details>

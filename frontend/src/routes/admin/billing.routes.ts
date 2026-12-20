@@ -26,4 +26,10 @@ export default defineRoutes([
     nav: { labelKey: 'nav.orgLicenses', ns: 'billing', order: 62 },
     lazy: async () => ({ Component: (await import('../../features/admin/OrgLicensesPage')).default }),
   },
+  {
+    path: 'exam-import',
+    role: 'SYS_ADMIN',
+    nav: { labelKey: 'nav.examPackImport', ns: 'billing', order: 63 },
+    lazy: async () => ({ Component: (await import('../../features/cms/import/ExamPackImportPage')).default }),
+  },
 ]);

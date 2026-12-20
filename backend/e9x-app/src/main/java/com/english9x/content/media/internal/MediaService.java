@@ -43,10 +43,12 @@ class MediaService {
     private final MediaProbe probe;
     private final ObjectStore store;
     private final MediaRepository repository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final MediaUrls urls;
     private final org.springframework.beans.factory.ObjectProvider<com.english9x.content.media.api.MediaAccessPolicy> policies;
 
-    MediaService(Authz authz, UploadLimits limits, MediaProbe probe, ObjectStore store, MediaRepository repository, MediaUrls urls,
+    MediaService(Authz authz, UploadLimits limits, MediaProbe probe, ObjectStore store, MediaRepository repository,
+                 org.springframework.jdbc.core.JdbcTemplate jdbc, MediaUrls urls,
                  org.springframework.beans.factory.ObjectProvider<com.english9x.content.media.api.MediaAccessPolicy> policies) {
         this.policies = policies;
         this.authz = authz;
@@ -54,6 +56,7 @@ class MediaService {
         this.probe = probe;
         this.store = store;
         this.repository = repository;
+        this.jdbc = jdbc;
         this.urls = urls;
     }
 
@@ -139,6 +142,49 @@ class MediaService {
     /** Removes the stored object of a file whose row was rolled back (an import that failed after it stored its media). */
     void discardObject(UUID id) {
         removeQuietly(id);
+    }
+
+    /** Same container sniffing, ffprobe verification, and MinIO upload as {@link #storeFile}, registering via {@code cms_register_imported_media}. */
+    Uploaded storeExamPackFile(String examCode, CurrentContextHolder.Binding who, Path temp, String filename) {
+        UUID id = UUID.randomUUID();
+        boolean stored = false;
+        boolean done = false;
+        try {
+            Found found = inspect(temp, filename);
+            long size = Files.size(temp);
+            try {
+                store.put(id.toString(), temp, found.mime());
+                stored = true;
+                jdbc.queryForObject(
+                        "select cms_register_imported_media(?, ?, ?, ?, ?, ?, ?, ?)",
+                        UUID.class,
+                        id,
+                        who.orgId().orElse(null),
+                        examCode,
+                        found.kind().name(),
+                        found.mime(),
+                        size,
+                        found.durationMs(),
+                        filename);
+            } catch (DataAccessException e) {
+                throw denied(e);
+            }
+            done = true;
+            return new Uploaded(id, found.kind(), found.mime(), size, found.durationMs(), filename, examCode);
+        } catch (MediaUnreadableException e) {
+            LOG.info("media refused as unreadable: {}", e.getMessage());
+            throw MediaProblems.unreadable();
+        } catch (MediaStorageException | MediaProbeUnavailableException e) {
+            LOG.error("media storage or probe failed", e);
+            throw MediaProblems.storageUnavailable();
+        } catch (IOException e) {
+            LOG.error("media upload could not be handled", e);
+            throw MediaProblems.storageUnavailable();
+        } finally {
+            if (stored && !done) {
+                removeQuietly(id);
+            }
+        }
     }
 
     record Found(MediaKind kind, String mime, Long durationMs) {}

@@ -27,6 +27,11 @@ public interface MediaImports {
      */
     UUID store(String examCode, Path file, String filename);
 
+    /**
+     * Stores a media file uploaded inside an AUTHOR / REVIEWER / SYS_ADMIN Exam Pack import (using {@code cms_register_imported_media}).
+     */
+    UUID storeExamPackMedia(String examCode, Path file, String filename);
+
     /** Removes the stored object of a file whose row was rolled back. Never throws. */
     void discard(UUID mediaId);
 }

@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useContextStore } from '../../../app/stores/context';
 import { useRoleStore } from '../../../app/stores/roles';
 import { Badge, Button, EmptyState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, type BadgeTone } from '../../../design';
@@ -85,9 +86,16 @@ export default function ImportPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="font-sans text-2xl sm:text-3xl font-black tracking-tight text-ink">{t('title')}</h1>
-        <p className="mt-2 max-w-prose text-muted">{t('description')}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-sans text-2xl sm:text-3xl font-black tracking-tight text-ink">{t('title')}</h1>
+          <p className="mt-2 max-w-prose text-muted">{t('description')}</p>
+        </div>
+        <Button asChild variant="primary" size="sm">
+          <Link to="/cms/exam-pack-import" data-testid="link-open-exam-pack-importer">
+            📦 Import Đề Thi TOEIC Trọn Gói (CSV/JSON + ZIP) →
+          </Link>
+        </Button>
       </header>
 
       <section aria-labelledby="import-step1" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">

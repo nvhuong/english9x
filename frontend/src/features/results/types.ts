@@ -14,12 +14,22 @@ export interface SkillScore {
   source: 'AUTO' | 'AI' | 'TEACHER' | null;
 }
 
+export interface QuestionStimulus {
+  title?: string | null;
+  instructions?: string | null;
+  passage?: string | null;
+  audioUrl?: string | null;
+  imageUrl?: string | null;
+}
+
 export interface QuestionResult {
   questionId: string | null;
+  questionVersionId?: string | null;
   sectionCode: string;
   skill: string;
   typeCode: string;
   typeName: string;
+  interactionKind?: string | null;
   scored: boolean;
   correct: boolean;
   earned: number;
@@ -28,6 +38,13 @@ export interface QuestionResult {
   correctAnswer: Json | null;
   explanation: string | null;
   transcript: string | null;
+  content?: { [key: string]: Json } | null;
+  audioUrl?: string | null;
+  imageUrl?: string | null;
+  groupVersionId?: string | null;
+  groupPosition?: number | null;
+  stimulus?: QuestionStimulus | null;
+  bookmarked?: boolean;
 }
 
 export interface AiFeedback {

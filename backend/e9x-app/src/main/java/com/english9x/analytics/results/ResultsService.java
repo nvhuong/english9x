@@ -6,18 +6,22 @@ import com.english9x.analytics.results.ResultsDtos.AttemptResult;
 import com.english9x.analytics.results.ResultsDtos.LessonRef;
 import com.english9x.analytics.results.ResultsDtos.ProductiveFeedback;
 import com.english9x.analytics.results.ResultsDtos.QuestionResult;
+import com.english9x.analytics.results.ResultsDtos.QuestionStimulus;
 import com.english9x.analytics.results.ResultsDtos.SkillScore;
 import com.english9x.analytics.results.ResultsDtos.TeacherFeedback;
 import com.english9x.analytics.results.ResultsDtos.TypeRate;
 import com.english9x.analytics.results.ResultsDtos.UnlockAiResponse;
 import com.english9x.analytics.results.ResultsDtos.Weakness;
 import com.english9x.analytics.results.ResultsRepository.Head;
+import com.english9x.analytics.results.ResultsRepository.QuestionContentRow;
 import com.english9x.analytics.results.ResultsRepository.TestMeta;
 import com.english9x.billing.api.Entitlements;
+import com.english9x.content.media.api.MediaUrls;
 import com.english9x.grading.api.AttemptSolutions;
 import com.english9x.grading.api.DisplayedScores;
 import com.english9x.org.api.CurrentContextHolder;
 import com.english9x.platform.jobs.api.JobQueue;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Clock;
@@ -45,18 +49,20 @@ class ResultsService {
     private final ResultsRepository repo;
     private final AttemptSolutions solutions;
     private final Entitlements entitlements;
+    private final MediaUrls mediaUrls;
     private final JobQueue jobs;
     private final ObjectMapper json;
     private final Clock clock;
     private final Duration grace;
     private final int recommendationCount;
 
-    ResultsService(ResultsRepository repo, AttemptSolutions solutions, Entitlements entitlements, JobQueue jobs, ObjectMapper json, Clock clock,
+    ResultsService(ResultsRepository repo, AttemptSolutions solutions, Entitlements entitlements, MediaUrls mediaUrls, JobQueue jobs, ObjectMapper json, Clock clock,
             @Value("${e9x.exam.late-sync-grace:2m}") Duration grace,
             @Value("${e9x.results.recommendation-count:3}") int recommendationCount) {
         this.repo = repo;
         this.solutions = solutions;
         this.entitlements = entitlements;
+        this.mediaUrls = mediaUrls;
         this.jobs = jobs;
         this.json = json;
         this.clock = clock;
@@ -91,14 +97,73 @@ class ResultsService {
                     aiStatus, hasActiveAi, List.of(), List.of(), List.of());
         }
         Map<String, String> names = repo.typeNames();
+        Map<UUID, QuestionContentRow> contentByVersion = repo.attemptQuestionContents(attemptId);
         List<QuestionResult> questions = new ArrayList<>();
         for (AttemptSolutions.Item i : items.get()) {
-            questions.add(new QuestionResult(i.questionId(), i.sectionCode(), i.skill(), i.typeCode(), names.getOrDefault(i.typeCode(), i.typeCode()), i.scored(), i.correct(),
-                    i.earned(), i.max(), i.answer(), i.correctAnswer(), i.explanation(), i.transcript()));
+            QuestionContentRow cr = i.questionVersionId() == null ? null : contentByVersion.get(i.questionVersionId());
+            JsonNode qContent = cr == null ? null : cr.content();
+            JsonNode gContent = cr == null ? null : cr.groupContent();
+            QuestionStimulus stimulus = null;
+            if (gContent != null && gContent.isObject()) {
+                stimulus = new QuestionStimulus(
+                        textOrNull(gContent.path("title")),
+                        textOrNull(gContent.path("instructions")),
+                        textOrNull(gContent.path("passage")),
+                        signedMedia(gContent, "audioMediaId"),
+                        signedMedia(gContent, "imageMediaId"));
+            }
+            String transcript = i.transcript() != null ? i.transcript() : (cr == null ? null : cr.groupTranscript());
+            UUID qid = i.questionId() != null ? i.questionId() : (cr == null ? null : cr.questionId());
+            questions.add(new QuestionResult(
+                    qid,
+                    i.questionVersionId(),
+                    i.sectionCode(),
+                    i.skill(),
+                    i.typeCode(),
+                    names.getOrDefault(i.typeCode(), i.typeCode()),
+                    cr == null ? null : cr.interactionKind(),
+                    i.scored(),
+                    i.correct(),
+                    i.earned(),
+                    i.max(),
+                    i.answer(),
+                    i.correctAnswer(),
+                    i.explanation(),
+                    transcript,
+                    qContent,
+                    signedMedia(qContent, "audioMediaId"),
+                    signedMedia(qContent, "imageMediaId"),
+                    cr == null ? null : cr.groupVersionId(),
+                    cr == null ? null : cr.groupPosition(),
+                    stimulus,
+                    cr != null && cr.bookmarked()));
         }
         List<SkillScore> skills = skills(attemptId);
         return new AttemptResult(head.id(), "READY", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
                 aiStatus, hasActiveAi, skills, questions, feedback(attemptId));
+    }
+
+    private String signedMedia(JsonNode node, String field) {
+        if (node == null) {
+            return null;
+        }
+        String raw = textOrNull(node.path(field));
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return mediaUrls.signedUrl(UUID.fromString(raw)).url().toString();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static String textOrNull(JsonNode n) {
+        if (n == null || !n.isTextual()) {
+            return null;
+        }
+        String s = n.asText().trim();
+        return s.isEmpty() ? null : s;
     }
 
     @Transactional(readOnly = true)

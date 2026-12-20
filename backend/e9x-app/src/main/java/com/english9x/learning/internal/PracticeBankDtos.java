@@ -47,7 +47,12 @@ final class PracticeBankDtos {
             @Schema(nullable = true) String imageUrl,
             @Schema(nullable = true) PracticeStimulus stimulus,
             @Schema(nullable = true) UUID groupVersionId,
-            @Schema(nullable = true) Integer groupPosition) {}
+            @Schema(nullable = true) Integer groupPosition,
+            @Schema(nullable = true) Boolean bookmarked,
+            @Schema(nullable = true) String note,
+            @Schema(nullable = true) Integer wrongCount,
+            @Schema(nullable = true) Boolean mastered,
+            @Schema(nullable = true) String lastSource) {}
 
     @Schema(name = "PracticeCheckRequest")
     record PracticeCheckRequest(UUID questionVersionId, JsonNode answer) {}
@@ -71,7 +76,42 @@ final class PracticeBankDtos {
             @Schema(nullable = true) String explanation,
             @Schema(nullable = true) String transcript,
             @Schema(nullable = true) String sampleAnswer,
-            @Schema(nullable = true) Integer wordCount) {}
+            @Schema(nullable = true) Integer wordCount,
+            @Schema(nullable = true) Boolean bookmarked,
+            @Schema(nullable = true) Integer wrongCount,
+            @Schema(nullable = true) Boolean mastered,
+            @Schema(nullable = true) Boolean newlyMastered) {}
+
+    @Schema(name = "NotebookBucket")
+    record NotebookBucket(
+            String examCode,
+            String sectionCode,
+            String typeCode,
+            String typeName,
+            long wrongActive,
+            long bookmarkedCount,
+            long masteredCount) {}
+
+    @Schema(name = "NotebookSummary")
+    record NotebookSummary(
+            long wrongActive,
+            long bookmarkedCount,
+            long masteredCount,
+            java.util.List<NotebookBucket> buckets) {}
+
+    @Schema(name = "BookmarkRequest")
+    record BookmarkRequest(
+            UUID questionVersionId,
+            @Schema(nullable = true) Boolean bookmarked,
+            @Schema(nullable = true) String note) {}
+
+    @Schema(name = "BookmarkState")
+    record BookmarkState(
+            UUID questionVersionId,
+            boolean bookmarked,
+            @Schema(nullable = true) String note,
+            int wrongCount,
+            boolean mastered) {}
 
     @Schema(name = "MockExamSectionSummary")
     record MockExamSectionSummary(

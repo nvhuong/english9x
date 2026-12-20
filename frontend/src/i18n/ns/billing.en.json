@@ -5,6 +5,7 @@
     "paymentAccount": "Receiving account",
     "licenses": "Seat licences",
     "orgLicenses": "Sell seat licences",
+    "examPackImport": "Bulk TOEIC Exam Import",
     "checkout": "Buy a plan",
     "myOrders": "My orders"
   },

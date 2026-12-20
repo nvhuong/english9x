@@ -52,6 +52,12 @@ class MediaImportsImpl implements MediaImports, StagedFiles {
     }
 
     @Override
+    public UUID storeExamPackMedia(String examCode, Path file, String filename) {
+        CurrentContextHolder.Binding who = CurrentContextHolder.current().orElseThrow(() -> new AccessDeniedException("no signed-in user"));
+        return service.storeExamPackFile(examCode, who, file, MediaService.cleanName(filename)).id();
+    }
+
+    @Override
     public void discard(UUID mediaId) {
         service.discardObject(mediaId);
     }

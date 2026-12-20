@@ -321,9 +321,18 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
   );
   const persistentAudio = audioIds.size === 1 ? [...audioIds][0] : null;
 
+  // Continuous ETS question numbering in 2-Block TOEIC Reading: Q101–200 for Full Test (100R) and Q26–50 for Mini-Test (25R)
+  const questionOffset =
+    view.examCode === 'TOEIC' &&
+    section.sectionId === 'READING' &&
+    view.sections[0]?.sectionId === 'LISTENING' &&
+    flat.length >= 20
+      ? flat.length
+      : 0;
+
   const navQuestions = flat.map((f, i) => ({
     id: f.q.questionId,
-    number: i + 1,
+    number: questionOffset + i + 1,
     answered: isAnswered(sync.values[f.q.questionId]) || recorded.has(f.q.questionId),
     flagged: flags.has(f.q.questionId),
   }));
@@ -558,8 +567,8 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-lg bg-primary px-2.5 py-1 font-mono text-xs font-black text-on-primary">
             {isToeicQuestionSet && clusterEntries.length > 1
-              ? `Questions ${clusterEntries[0]!.idx + 1}–${clusterEntries[clusterEntries.length - 1]!.idx + 1} / ${flat.length}`
-              : `Question ${index + 1} / ${flat.length}`}
+              ? `Questions ${questionOffset + clusterEntries[0]!.idx + 1}–${questionOffset + clusterEntries[clusterEntries.length - 1]!.idx + 1} / ${questionOffset + flat.length}`
+              : `Question ${questionOffset + index + 1} / ${questionOffset + flat.length}`}
           </span>
           {text(cur.g.content.title) && (
             <h2 className="font-sans text-base font-extrabold text-ink sm:text-lg">
@@ -630,7 +639,7 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
                 )}
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-extrabold text-primary">Câu {entry.idx + 1}</span>
+                  <span className="font-mono text-xs font-extrabold text-primary">Câu {questionOffset + entry.idx + 1}</span>
                   <button
                     type="button"
                     aria-pressed={flags.has(entry.q.questionId)}
@@ -653,7 +662,7 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
                   content={entry.q.content}
                   value={sync.values[entry.q.questionId]}
                   onChange={(v) => sync.setValue(entry.q.questionId, v)}
-                  number={entry.idx + 1}
+                  number={questionOffset + entry.idx + 1}
                 />
               </div>
             );
@@ -679,7 +688,7 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
               content={cur.q.content}
               value={sync.values[cur.q.questionId]}
               onChange={(v) => sync.setValue(cur.q.questionId, v)}
-              number={index + 1}
+              number={questionOffset + index + 1}
               blindListening={view.examCode === 'TOEIC' && /^TOEIC_P[12]_/.test(cur.q.typeCode)}
             />
           )}
@@ -923,11 +932,13 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
                 </div>
               </div>
 
-              <QuestionNavigator
-                questions={navQuestions}
-                currentId={cur.q.questionId}
-                onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
-              />
+              <div className="max-h-[26rem] overflow-y-auto pr-1">
+                <QuestionNavigator
+                  questions={navQuestions}
+                  currentId={cur.q.questionId}
+                  onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
+                />
+              </div>
               <p className="text-xs text-muted">{t('keys.help')}</p>
               <div className="mt-auto pt-2">
                 <Button
@@ -952,11 +963,13 @@ export function ExamRoom({ view, onView, onRefresh }: ExamRoomProps) {
         >
           <div className="mx-auto flex max-w-[92rem] flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
             <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto">
-              <QuestionNavigator
-                questions={navQuestions}
-                currentId={cur.q.questionId}
-                onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
-              />
+              <div className="max-h-[26rem] overflow-y-auto pr-1">
+                <QuestionNavigator
+                  questions={navQuestions}
+                  currentId={cur.q.questionId}
+                  onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
+                />
+              </div>
               <span className="hidden text-xs text-muted xl:inline">{t('keys.help')}</span>
             </div>
 

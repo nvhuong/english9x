@@ -13,8 +13,31 @@ final class ResultsDtos {
 
     record SkillScore(String skill, boolean aggregate, Double score, Double raw, Double rawMax, String label, String source) {}
 
-    record QuestionResult(UUID questionId, String sectionCode, String skill, String typeCode, String typeName, boolean scored, boolean correct, double earned, double max,
-            JsonNode answer, JsonNode correctAnswer, String explanation, String transcript) {}
+    record QuestionStimulus(String title, String instructions, String passage, String audioUrl, String imageUrl) {}
+
+    record QuestionResult(
+            UUID questionId,
+            UUID questionVersionId,
+            String sectionCode,
+            String skill,
+            String typeCode,
+            String typeName,
+            String interactionKind,
+            boolean scored,
+            boolean correct,
+            double earned,
+            double max,
+            JsonNode answer,
+            JsonNode correctAnswer,
+            String explanation,
+            String transcript,
+            JsonNode content,
+            String audioUrl,
+            String imageUrl,
+            UUID groupVersionId,
+            Integer groupPosition,
+            QuestionStimulus stimulus,
+            boolean bookmarked) {}
 
     record AiFeedback(UUID questionId, double band, JsonNode result) {}
 

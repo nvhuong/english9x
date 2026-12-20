@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useAuthStore } from '../../app/stores/auth';
 import { Badge, Button, cn } from '../../design';
 import { FormattedPassage } from '../exam/FormattedPassage';
 import { QuestionInput } from '../exam/QuestionInput';
@@ -13,8 +14,12 @@ import {
   AiPackageRequiredError,
   aiGradePracticeExercise,
   checkPracticeExercise,
+  fetchNotebookExercises,
+  fetchNotebookSummary,
   fetchPracticeExercises,
   fetchPracticeTypes,
+  toggleQuestionBookmark,
+  type NotebookSummary,
   type PracticeAiGradeResult,
   type PracticeCheckResult,
   type PracticeExerciseView,
@@ -228,13 +233,28 @@ function PracticeCountdownBar({
 export default function PracticeArenaPage() {
   const { t } = useTranslation('practice');
   const [searchParams, setSearchParams] = useSearchParams();
+  const authStatus = useAuthStore((s) => s.status);
+  const isAuthed = authStatus === 'authenticated';
+
+  const isNotebookMode = searchParams.get('mode') === 'notebook';
+  const notebookFilter = (searchParams.get('filter')?.toUpperCase() || 'WRONG') as 'WRONG' | 'BOOKMARKED' | 'MASTERED' | 'ALL';
+  const sectionFilter = searchParams.get('section') ?? '';
+  const attemptFilter = searchParams.get('attemptId') ?? '';
 
   const examFilter = searchParams.get('exam') ?? '';
   const skillFilter = searchParams.get('skill') ?? '';
   const typeFilter = searchParams.get('type') ?? '';
 
-  const filterKey = `${examFilter}|${skillFilter}|${typeFilter}`;
+  const filterKey = isNotebookMode
+    ? `NB|${examFilter}|${sectionFilter}|${typeFilter}|${notebookFilter}|${attemptFilter}|${isAuthed}`
+    : `BANK|${examFilter}|${skillFilter}|${typeFilter}`;
   const [types, setTypes] = useState<PracticeTypeSummary[]>([]);
+  const [nbSummary, setNbSummary] = useState<NotebookSummary | null>(null);
+  const [nbRefreshSeq, setNbRefreshSeq] = useState(0);
+  const [bookmarks, setBookmarks] = useState<Record<string, boolean>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [noteOpenId, setNoteOpenId] = useState<string | null>(null);
+  const [savingStarId, setSavingStarId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ key: string; list: PracticeExerciseView[]; error: boolean } | null>(null);
   const loading = loaded?.key !== filterKey;
   const loadError = loaded?.key === filterKey && loaded.error;
@@ -262,16 +282,38 @@ export default function PracticeArenaPage() {
   }, []);
 
   useEffect(() => {
+    if (!isAuthed) return;
     const ctrl = new AbortController();
-    fetchPracticeExercises(
-      {
-        examCode: examFilter || undefined,
-        skill: skillFilter || undefined,
-        typeCode: typeFilter || undefined,
-        limit: 100,
-      },
-      ctrl.signal,
-    )
+    fetchNotebookSummary(examFilter || undefined, ctrl.signal)
+      .then(setNbSummary)
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [isAuthed, examFilter, nbRefreshSeq]);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const promise = isNotebookMode
+      ? fetchNotebookExercises(
+          {
+            examCode: examFilter || undefined,
+            sectionCode: sectionFilter || undefined,
+            typeCode: typeFilter || undefined,
+            filter: notebookFilter,
+            attemptId: attemptFilter || undefined,
+            limit: 120,
+          },
+          ctrl.signal,
+        )
+      : fetchPracticeExercises(
+          {
+            examCode: examFilter || undefined,
+            skill: skillFilter || undefined,
+            typeCode: typeFilter || undefined,
+            limit: 100,
+          },
+          ctrl.signal,
+        );
+    promise
       .then((list) => {
         setLoaded({ key: filterKey, list, error: false });
         setActiveIndex(0);
@@ -281,7 +323,7 @@ export default function PracticeArenaPage() {
         setLoaded({ key: filterKey, list: [], error: true });
       });
     return () => ctrl.abort();
-  }, [examFilter, skillFilter, typeFilter, filterKey]);
+  }, [isNotebookMode, examFilter, sectionFilter, skillFilter, typeFilter, notebookFilter, attemptFilter, filterKey]);
 
   const visibleTypes = useMemo(
     () =>
@@ -391,10 +433,55 @@ export default function PracticeArenaPage() {
         const res = await checkPracticeExercise(current.versionId, effectiveAnswer);
         setVerdicts((prev) => ({ ...prev, [current.versionId]: res }));
       }
+      if (isAuthed) setNbRefreshSeq((s) => s + 1);
     } catch {
       setCheckError(t('workspace.error'));
     } finally {
       setCheckingId(null);
+    }
+  };
+
+  const setArenaMode = (mode: 'bank' | 'notebook', extra?: Record<string, string>) => {
+    const sp = new URLSearchParams(searchParams);
+    if (mode === 'notebook') {
+      sp.set('mode', 'notebook');
+      if (!sp.get('filter')) sp.set('filter', 'WRONG');
+    } else {
+      sp.delete('mode');
+      sp.delete('filter');
+      sp.delete('section');
+      sp.delete('attemptId');
+    }
+    if (extra) {
+      for (const [k, v] of Object.entries(extra)) {
+        if (v) sp.set(k, v);
+        else sp.delete(k);
+      }
+    }
+    setSearchParams(sp, { replace: true });
+  };
+
+  const isCurrentBookmarked = current ? (bookmarks[current.versionId] ?? Boolean(current.bookmarked)) : false;
+  const currentNote = current ? (notes[current.versionId] ?? current.note ?? '') : '';
+
+  const handleToggleBookmark = async (nextStar?: boolean, nextNote?: string) => {
+    if (!current || !isAuthed) return;
+    setSavingStarId(current.versionId);
+    try {
+      const res = await toggleQuestionBookmark(
+        current.versionId,
+        nextStar ?? !isCurrentBookmarked,
+        nextNote !== undefined ? nextNote : undefined,
+      );
+      setBookmarks((prev) => ({ ...prev, [current.versionId]: res.bookmarked }));
+      if (res.note !== undefined) {
+        setNotes((prev) => ({ ...prev, [current.versionId]: res.note ?? '' }));
+      }
+      setNbRefreshSeq((s) => s + 1);
+    } catch {
+      /* ignore */
+    } finally {
+      setSavingStarId(null);
     }
   };
 
@@ -420,11 +507,52 @@ export default function PracticeArenaPage() {
       <section aria-label={t('filters.type')} className="bg-genz-hero-card flex flex-col gap-3.5 rounded-2xl border border-line p-4 shadow-card sm:rounded-3xl sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
+            <div className="mb-2 inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-sunken/80 p-1">
+              <button
+                type="button"
+                data-testid="tab-practice-bank"
+                aria-pressed={!isNotebookMode}
+                onClick={() => setArenaMode('bank')}
+                className={cn(
+                  'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors',
+                  !isNotebookMode ? 'bg-primary text-on-primary shadow-2xs' : 'text-ink hover:bg-surface',
+                )}
+              >
+                🎯 Ngân hàng câu hỏi
+              </button>
+              {(isAuthed || isNotebookMode) && (
+                <button
+                  type="button"
+                  data-testid="tab-mistake-notebook"
+                  aria-pressed={isNotebookMode}
+                  onClick={() => setArenaMode('notebook')}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors',
+                    isNotebookMode ? 'bg-primary text-on-primary shadow-2xs' : 'text-ink hover:bg-surface',
+                  )}
+                >
+                  <span>📕 Sổ tay câu sai &amp; Đánh dấu ⭐</span>
+                  {nbSummary && (nbSummary.wrongActive + nbSummary.bookmarkedCount > 0) && (
+                    <span
+                      data-testid="notebook-badge-count"
+                      className={cn(
+                        'rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black',
+                        isNotebookMode ? 'bg-surface/20 text-on-primary' : 'bg-danger-bg text-danger',
+                      )}
+                    >
+                      {nbSummary.wrongActive > 0 ? `${nbSummary.wrongActive} sai` : `${nbSummary.bookmarkedCount} ★`}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
             <h1 className="font-sans text-xl font-black tracking-tight text-ink sm:text-3xl">
-              {t('hero.title')}
+              {isNotebookMode ? 'Sổ Tay Câu Sai & Ôn Tập Trọng Tâm' : t('hero.title')}
             </h1>
             <p className="mt-0.5 text-xs text-muted sm:text-sm">
-              Chọn kỳ thi hoặc dạng bài để luyện bấm giờ và nhận giải thích ngay lập tức.
+              {isNotebookMode
+                ? 'Tự động gom mọi câu làm sai từ Phòng thi ảo & Đấu trường luyện tập — làm đúng lại để xoá điểm mù kiến thức.'
+                : 'Chọn kỳ thi hoặc dạng bài để luyện bấm giờ và nhận giải thích ngay lập tức.'}
             </p>
           </div>
 
@@ -580,6 +708,112 @@ export default function PracticeArenaPage() {
         )}
       </section>
 
+      {/* 1A-NB. MISTAKE NOTEBOOK FILTER BAR (WRONG / BOOKMARKED / MASTERED + PART CHIPS) */}
+      {isNotebookMode && (
+        <section
+          data-testid="mistake-notebook-panel"
+          className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-2xs sm:rounded-3xl sm:p-5"
+        >
+          {!isAuthed ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span className="font-semibold text-ink">Hãy đăng nhập để mở Sổ tay câu sai &amp; danh sách câu hỏi đã lưu của bạn.</span>
+              <Button asChild size="sm" variant="primary">
+                <Link to="/login">Đăng nhập ngay →</Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              {attemptFilter && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-sunken px-3.5 py-2 text-xs font-bold text-ink">
+                  <span>🎯 Đang luyện lại riêng các câu làm sai của ca thi #{attemptFilter.slice(0, 8).toUpperCase()}</span>
+                  <button
+                    type="button"
+                    onClick={() => setArenaMode('notebook', { attemptId: '' })}
+                    className="cursor-pointer text-primary underline"
+                  >
+                    Xem toàn bộ Sổ tay tất cả ca thi
+                  </button>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'WRONG', label: `❌ Cần làm lại (${nbSummary?.wrongActive ?? 0})` },
+                      { id: 'BOOKMARKED', label: `⭐ Đã lưu sao (${nbSummary?.bookmarkedCount ?? 0})` },
+                      { id: 'MASTERED', label: `✅ Đã khắc phục (${nbSummary?.masteredCount ?? 0})` },
+                      { id: 'ALL', label: '📋 Tất cả Sổ tay' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      data-testid={`nb-filter-${tab.id}`}
+                      aria-pressed={notebookFilter === tab.id}
+                      onClick={() => setArenaMode('notebook', { filter: tab.id })}
+                      className={cn(
+                        'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors',
+                        notebookFilter === tab.id
+                          ? 'border-primary bg-primary text-on-primary shadow-2xs'
+                          : 'border-line bg-paper text-ink hover:border-primary/40',
+                      )}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <Link to="/results/weakness" className="text-xs font-bold text-primary no-underline hover:underline">
+                  📊 Xem Radar điểm yếu →
+                </Link>
+              </div>
+
+              {nbSummary && nbSummary.buckets.length > 0 && (
+                <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line pt-2.5 sm:flex-wrap">
+                  <span className="shrink-0 text-xs font-bold text-muted">Lọc nhanh theo Part:</span>
+                  <button
+                    type="button"
+                    aria-pressed={sectionFilter === ''}
+                    onClick={() => setArenaMode('notebook', { section: '', type: '' })}
+                    className={cn(
+                      'shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold',
+                      sectionFilter === '' ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface text-ink',
+                    )}
+                  >
+                    Tất cả
+                  </button>
+                  {Array.from(
+                    nbSummary.buckets.reduce((acc, b) => {
+                      const prev = acc.get(b.sectionCode) ?? { wrong: 0, starred: 0 };
+                      acc.set(b.sectionCode, {
+                        wrong: prev.wrong + b.wrongActive,
+                        starred: prev.starred + b.bookmarkedCount,
+                      });
+                      return acc;
+                    }, new Map<string, { wrong: number; starred: number }>()),
+                  ).map(([sec, counts]) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      data-testid={`nb-section-${sec}`}
+                      aria-pressed={sectionFilter === sec}
+                      onClick={() => setArenaMode('notebook', { section: sectionFilter === sec ? '' : sec, type: '' })}
+                      className={cn(
+                        'shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold',
+                        sectionFilter === sec
+                          ? 'border-primary bg-primary text-on-primary'
+                          : 'border-line bg-surface text-ink hover:border-primary/40',
+                      )}
+                    >
+                      {sec} ({counts.wrong > 0 ? `${counts.wrong} sai` : `${counts.starred} ★`})
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
       {/* 1B. DEDICATED TOEIC 7-PART MINI-SET BAR & BUSINESS VOCABULARY / TRAP HANDBOOK */}
       {(examFilter === 'TOEIC' || (!examFilter && current?.examCode === 'TOEIC')) && (
         <ToeicStudyToolkit
@@ -625,10 +859,43 @@ export default function PracticeArenaPage() {
               </Badge>
               <Badge tone="neutral">{current.skill}</Badge>
               <Badge tone="neutral">{KIND_LABEL[current.interactionKind] ?? current.interactionKind}</Badge>
+              {typeof current.wrongCount === 'number' && current.wrongCount > 0 && (
+                <Badge tone={current.mastered ? 'mint' : 'danger'}>
+                  {current.mastered ? '✓ Đã khắc phục' : `Từng sai ${current.wrongCount} lần`}
+                </Badge>
+              )}
               <span className="hidden font-mono text-xs font-semibold text-muted sm:inline">{current.typeCode}</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {isAuthed && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="btn-practice-bookmark"
+                    aria-pressed={isCurrentBookmarked}
+                    disabled={savingStarId === current.versionId}
+                    onClick={() => void handleToggleBookmark()}
+                    className={cn(
+                      'cursor-pointer rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors',
+                      isCurrentBookmarked
+                        ? 'border-primary bg-primary text-on-primary'
+                        : 'border-line bg-surface text-ink hover:border-primary/50 hover:bg-sunken',
+                    )}
+                  >
+                    {isCurrentBookmarked ? '★ Đã lưu Sổ tay' : '☆ Lưu Sổ tay'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="btn-practice-note"
+                    aria-expanded={noteOpenId === current.versionId}
+                    onClick={() => setNoteOpenId((id) => (id === current.versionId ? null : current.versionId))}
+                    className="cursor-pointer rounded-xl border border-line bg-surface px-2.5 py-1 text-xs font-bold text-ink hover:bg-sunken"
+                  >
+                    📝 {currentNote ? 'Sửa ghi chú' : 'Ghi chú'}
+                  </button>
+                </>
+              )}
               <span className="text-xs font-extrabold text-muted">
                 {isGroupedSet
                   ? `Bộ câu ${siblingGroup[0]!.idx + 1}–${siblingGroup[siblingGroup.length - 1]!.idx + 1} / ${exercises.length}`
@@ -656,6 +923,49 @@ export default function PracticeArenaPage() {
           <h2 className="font-sans text-xl font-black text-ink sm:text-2xl">
             {isGroupedSet ? `${current.typeName} • Cụm ${siblingGroup.length} câu chuẩn ETS` : current.typeName}
           </h2>
+
+          {isAuthed && (noteOpenId === current.versionId || Boolean(currentNote)) && (
+            <div data-testid="practice-note-box" className="flex flex-col gap-2 rounded-2xl border border-line bg-sunken/70 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="personal-study-note" className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                  📝 Ghi chú Sổ tay cá nhân (từ vựng / bẫy ngữ pháp cần nhớ)
+                </label>
+                {noteOpenId !== current.versionId && (
+                  <button
+                    type="button"
+                    onClick={() => setNoteOpenId(current.versionId)}
+                    className="cursor-pointer text-xs font-bold text-primary underline"
+                  >
+                    Chỉnh sửa
+                  </button>
+                )}
+              </div>
+              {noteOpenId === current.versionId ? (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id="personal-study-note"
+                    type="text"
+                    value={currentNote}
+                    onChange={(e) => setNotes((prev) => ({ ...prev, [current.versionId]: e.target.value }))}
+                    placeholder="VD: Bẫy Part 5: approve + of / be approved by + N; Collocation: stringent safety standards..."
+                    className="flex-1 rounded-xl border border-edge bg-surface px-3 py-2 text-xs text-ink"
+                  />
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    loading={savingStarId === current.versionId}
+                    onClick={() => {
+                      void handleToggleBookmark(true, currentNote).then(() => setNoteOpenId(null));
+                    }}
+                  >
+                    Lưu vào Sổ tay
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-xs font-semibold text-ink">{currentNote}</p>
+              )}
+            </div>
+          )}
 
           {/* Live Exam Countdown & Speed Stopwatch Bar */}
           <PracticeCountdownBar
@@ -933,6 +1243,15 @@ export default function PracticeArenaPage() {
               <p className="font-bold text-ink">
                 {t('workspace.correctAnswer')}: <span className="font-mono text-primary">{verdict.correctAnswer}</span>
               </p>
+
+              {verdict.newlyMastered && (
+                <p
+                  data-testid="notebook-mastered-banner"
+                  className="rounded-xl border border-success/40 bg-surface px-3.5 py-2 text-xs font-extrabold text-success"
+                >
+                  🎉 Tuyệt vời! Bạn đã khắc phục thành công câu từng làm sai trong Sổ tay!
+                </p>
+              )}
 
               {verdict.explanation && (
                 <div className="rounded-xl border border-line bg-surface p-3.5 text-ink">

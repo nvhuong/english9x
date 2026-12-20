@@ -1,6 +1,9 @@
 package com.english9x.learning.internal;
 
+import com.english9x.learning.internal.PracticeBankDtos.BookmarkRequest;
+import com.english9x.learning.internal.PracticeBankDtos.BookmarkState;
 import com.english9x.learning.internal.PracticeBankDtos.MockExamSummary;
+import com.english9x.learning.internal.PracticeBankDtos.NotebookSummary;
 import com.english9x.learning.internal.PracticeBankDtos.PracticeAiGradeRequest;
 import com.english9x.learning.internal.PracticeBankDtos.PracticeAiGradeResult;
 import com.english9x.learning.internal.PracticeBankDtos.PracticeCheckRequest;
@@ -9,6 +12,7 @@ import com.english9x.learning.internal.PracticeBankDtos.PracticeExerciseView;
 import com.english9x.learning.internal.PracticeBankDtos.PracticeTypeSummary;
 import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -66,5 +70,29 @@ class PracticeBankController {
     @Operation(summary = "List PUBLISHED official virtual mock exams across all 6 exam systems with section blueprints and learner entitlement state")
     ResponseEntity<List<MockExamSummary>> mockExams(@RequestParam(required = false) String examCode) {
         return noStore(service.mockExams(examCode));
+    }
+
+    @GetMapping("/api/practice/notebook/summary")
+    @Operation(summary = "Summary of the signed-in learner's Mistake Notebook and Bookmarked questions across exams and sections")
+    ResponseEntity<NotebookSummary> notebookSummary(@RequestParam(required = false) String examCode) {
+        return noStore(service.notebookSummary(examCode));
+    }
+
+    @GetMapping("/api/practice/notebook/exercises")
+    @Operation(summary = "Fetch Mistake Notebook or Bookmarked questions for interactive 1-click retry")
+    ResponseEntity<List<PracticeExerciseView>> notebookExercises(
+            @RequestParam(required = false) String examCode,
+            @RequestParam(required = false) String sectionCode,
+            @RequestParam(required = false) String typeCode,
+            @RequestParam(defaultValue = "WRONG") String filter,
+            @RequestParam(required = false) UUID attemptId,
+            @RequestParam(required = false) Integer limit) {
+        return noStore(service.notebookExercises(examCode, sectionCode, typeCode, filter, attemptId, limit));
+    }
+
+    @PostMapping("/api/practice/notebook/bookmark")
+    @Operation(summary = "Bookmark/unbookmark a question or attach a personal study note in the learner's Mistake Notebook")
+    ResponseEntity<BookmarkState> bookmark(@RequestBody BookmarkRequest body) {
+        return noStore(service.toggleBookmark(body));
     }
 }

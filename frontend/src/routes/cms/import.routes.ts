@@ -8,4 +8,9 @@ export default defineRoutes([
     nav: { labelKey: 'nav.import', ns: 'import', order: 22 },
     lazy: async () => ({ Component: (await import('../../features/cms/import/ImportPage')).default }),
   },
+  {
+    path: 'exam-pack-import',
+    role: 'AUTHOR',
+    lazy: async () => ({ Component: (await import('../../features/cms/import/ExamPackImportPage')).default }),
+  },
 ]);

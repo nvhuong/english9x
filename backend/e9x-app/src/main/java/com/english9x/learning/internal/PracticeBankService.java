@@ -12,8 +12,12 @@ import com.english9x.grading.ai.api.AiResult;
 import com.english9x.grading.ai.api.Response;
 import com.english9x.grading.ai.api.SkillVersion;
 import com.english9x.grading.ai.api.Task;
+import com.english9x.learning.internal.PracticeBankDtos.BookmarkRequest;
+import com.english9x.learning.internal.PracticeBankDtos.BookmarkState;
 import com.english9x.learning.internal.PracticeBankDtos.MockExamSectionSummary;
 import com.english9x.learning.internal.PracticeBankDtos.MockExamSummary;
+import com.english9x.learning.internal.PracticeBankDtos.NotebookBucket;
+import com.english9x.learning.internal.PracticeBankDtos.NotebookSummary;
 import com.english9x.learning.internal.PracticeBankDtos.PracticeAiGradeRequest;
 import com.english9x.learning.internal.PracticeBankDtos.PracticeAiGradeResult;
 import com.english9x.learning.internal.PracticeBankDtos.PracticeCheckRequest;
@@ -147,14 +151,90 @@ class PracticeBankService {
         String sk = cleanUpper(skill);
         String tp = cleanUpper(typeCode);
         int cap = limit == null ? 50 : Math.max(1, Math.min(200, limit));
+        UUID userId = CurrentContextHolder.current().map(CurrentContextHolder.Binding::userId).orElse(null);
+        Set<UUID> bookmarkedSet = new HashSet<>();
+        if (userId != null) {
+            jdbc.query(
+                    "select question_version_id from learner_question_notebook where user_id = ? and bookmarked = true",
+                    (rs) -> {
+                        bookmarkedSet.add(rs.getObject(1, UUID.class));
+                    },
+                    userId);
+        }
         return jdbc.query(
                 "select version_id, question_id, exam_code, section_code, skill, type_code, type_name, interaction_kind, auto_scored, points, content::text, group_version_id, group_position, group_content::text "
                         + "from practice_bank_exercises_grouped(?, ?, ?, ?, ?)",
-                (rs, n) -> mapExercise(rs),
+                (rs, n) -> mapExercise(rs, bookmarkedSet),
                 exam, sk, tp, autoScoredOnly, cap);
     }
 
     @Transactional(readOnly = true)
+    public NotebookSummary notebookSummary(String examCode) {
+        CurrentContextHolder.current().orElseThrow(() -> new AccessDeniedException("no user"));
+        String exam = cleanUpper(examCode);
+        List<NotebookBucket> buckets = jdbc.query(
+                "select exam_code, section_code, type_code, type_name, wrong_active, bookmarked_count, mastered_count from practice_notebook_summary(?)",
+                (rs, n) -> new NotebookBucket(
+                        rs.getString("exam_code"),
+                        rs.getString("section_code"),
+                        rs.getString("type_code"),
+                        rs.getString("type_name"),
+                        rs.getLong("wrong_active"),
+                        rs.getLong("bookmarked_count"),
+                        rs.getLong("mastered_count")),
+                exam);
+        long wrong = buckets.stream().mapToLong(NotebookBucket::wrongActive).sum();
+        long starred = buckets.stream().mapToLong(NotebookBucket::bookmarkedCount).sum();
+        long mastered = buckets.stream().mapToLong(NotebookBucket::masteredCount).sum();
+        return new NotebookSummary(wrong, starred, mastered, buckets);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PracticeExerciseView> notebookExercises(
+            String examCode,
+            String sectionCode,
+            String typeCode,
+            String filter,
+            UUID attemptId,
+            Integer limit) {
+        CurrentContextHolder.current().orElseThrow(() -> new AccessDeniedException("no user"));
+        String exam = cleanUpper(examCode);
+        String sec = cleanUpper(sectionCode);
+        String tp = cleanUpper(typeCode);
+        String flt = cleanUpper(filter);
+        int cap = limit == null ? 100 : Math.max(1, Math.min(200, limit));
+        return jdbc.query(
+                "select version_id, question_id, exam_code, section_code, skill, type_code, type_name, interaction_kind, auto_scored, points, content::text, "
+                        + "group_version_id, group_position, group_content::text, bookmarked, note, wrong_count, mastered, last_source "
+                        + "from practice_notebook_exercises(?, ?, ?, ?, ?, ?)",
+                (rs, n) -> mapNotebookExercise(rs),
+                exam, sec, tp, flt, attemptId, cap);
+    }
+
+    @Transactional
+    public BookmarkState toggleBookmark(BookmarkRequest req) {
+        CurrentContextHolder.current().orElseThrow(() -> new AccessDeniedException("no user"));
+        if (req == null || req.questionVersionId() == null) {
+            throw LearningProblems.badRequest("practice-question-missing", "questionVersionId is required.");
+        }
+        List<BookmarkState> out = jdbc.query(
+                "select bookmarked, note, wrong_count, mastered from practice_toggle_bookmark(?, ?, ?)",
+                (rs, n) -> new BookmarkState(
+                        req.questionVersionId(),
+                        rs.getBoolean("bookmarked"),
+                        rs.getString("note"),
+                        rs.getInt("wrong_count"),
+                        rs.getBoolean("mastered")),
+                req.questionVersionId(),
+                req.bookmarked(),
+                req.note());
+        if (out.isEmpty()) {
+            throw LearningProblems.notFound();
+        }
+        return out.get(0);
+    }
+
+    @Transactional
     public PracticeCheckResult check(PracticeCheckRequest req) {
         if (req == null || req.questionVersionId() == null) {
             throw LearningProblems.badRequest("practice-question-missing", "questionVersionId is required.");
@@ -184,6 +264,29 @@ class PracticeBankService {
         if (key.autoScored()) {
             AnswerKey domainKey = AnswerMapper.key(key.answerKey(), key.points(), key.versionId());
             ItemResult res = ObjectiveScorers.forKind(key.kind()).score(domainKey, AnswerMapper.answer(req.answer()));
+            Boolean bookmarked = null;
+            Integer wrongCount = null;
+            Boolean mastered = null;
+            Boolean newlyMastered = null;
+            if (CurrentContextHolder.current().isPresent()) {
+                String ansJson = req.answer() == null ? "null" : req.answer().toString();
+                List<Object[]> nb = jdbc.query(
+                        "select bookmarked, wrong_count, mastered, newly_mastered from practice_record_outcome(?, ?, ?::jsonb, 'PRACTICE')",
+                        (rs, n) -> new Object[] {
+                                rs.getBoolean("bookmarked"),
+                                rs.getInt("wrong_count"),
+                                rs.getBoolean("mastered"),
+                                rs.getBoolean("newly_mastered")},
+                        key.versionId(),
+                        res.correct(),
+                        ansJson);
+                if (!nb.isEmpty()) {
+                    bookmarked = (Boolean) nb.get(0)[0];
+                    wrongCount = (Integer) nb.get(0)[1];
+                    mastered = (Boolean) nb.get(0)[2];
+                    newlyMastered = (Boolean) nb.get(0)[3];
+                }
+            }
             return new PracticeCheckResult(
                     res.correct(),
                     res.earned(),
@@ -193,7 +296,11 @@ class PracticeBankService {
                     key.explanation(),
                     transcript,
                     null,
-                    null);
+                    null,
+                    bookmarked,
+                    wrongCount,
+                    mastered,
+                    newlyMastered);
         }
         Answer ans = AnswerMapper.answer(req.answer());
         String text = String.join(" ", ans.values()).trim();
@@ -215,7 +322,11 @@ class PracticeBankService {
                 combinedExplanation,
                 transcript,
                 sample,
-                words);
+                words,
+                null,
+                null,
+                null,
+                null);
     }
 
     @Transactional(readOnly = true)
@@ -280,7 +391,47 @@ class PracticeBankService {
         return new PracticeAiGradeResult(res.band(), res.model(), res.result());
     }
 
-    private PracticeExerciseView mapExercise(ResultSet rs) throws SQLException {
+    private PracticeExerciseView mapExercise(ResultSet rs, Set<UUID> bookmarkedSet) throws SQLException {
+        JsonNode content = readJson(rs.getString("content"));
+        String groupRaw = rs.getString("group_content");
+        JsonNode group = groupRaw == null ? null : readJson(groupRaw);
+        String audioUrl = signedMedia(content, "audioMediaId");
+        String imageUrl = signedMedia(content, "imageMediaId");
+        PracticeStimulus stimulus = null;
+        if (group != null && group.isObject()) {
+            stimulus = new PracticeStimulus(
+                    textOrNull(group.path("title")),
+                    textOrNull(group.path("instructions")),
+                    textOrNull(group.path("passage")),
+                    signedMedia(group, "audioMediaId"),
+                    signedMedia(group, "imageMediaId"));
+        }
+        UUID versionId = rs.getObject("version_id", UUID.class);
+        return new PracticeExerciseView(
+                versionId,
+                rs.getObject("question_id", UUID.class),
+                rs.getString("exam_code"),
+                rs.getString("section_code"),
+                rs.getString("skill"),
+                rs.getString("type_code"),
+                rs.getString("type_name"),
+                rs.getString("interaction_kind"),
+                rs.getBoolean("auto_scored"),
+                rs.getBigDecimal("points"),
+                content,
+                audioUrl,
+                imageUrl,
+                stimulus,
+                rs.getObject("group_version_id", UUID.class),
+                (Integer) rs.getObject("group_position"),
+                bookmarkedSet.contains(versionId),
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private PracticeExerciseView mapNotebookExercise(ResultSet rs) throws SQLException {
         JsonNode content = readJson(rs.getString("content"));
         String groupRaw = rs.getString("group_content");
         JsonNode group = groupRaw == null ? null : readJson(groupRaw);
@@ -311,7 +462,12 @@ class PracticeBankService {
                 imageUrl,
                 stimulus,
                 rs.getObject("group_version_id", UUID.class),
-                (Integer) rs.getObject("group_position"));
+                (Integer) rs.getObject("group_position"),
+                rs.getBoolean("bookmarked"),
+                rs.getString("note"),
+                rs.getInt("wrong_count"),
+                rs.getBoolean("mastered"),
+                rs.getString("last_source"));
     }
 
     private String signedMedia(JsonNode node, String field) {

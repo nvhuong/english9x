@@ -33,6 +33,19 @@ class ResultsRepository {
 
     record Lesson(String typeCode, UUID courseId, String courseTitle, UUID lessonId, String title) {}
 
+    record QuestionContentRow(
+            int ord,
+            String sectionCode,
+            UUID questionVersionId,
+            UUID questionId,
+            String interactionKind,
+            JsonNode content,
+            UUID groupVersionId,
+            Integer groupPosition,
+            JsonNode groupContent,
+            String groupTranscript,
+            boolean bookmarked) {}
+
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 
@@ -130,6 +143,31 @@ class ResultsRepository {
         jdbc.query("select code, name from question_types", rs -> {
             out.put(rs.getString("code"), rs.getString("name"));
         });
+        return out;
+    }
+
+    Map<UUID, QuestionContentRow> attemptQuestionContents(UUID attemptId) {
+        Map<UUID, QuestionContentRow> out = new LinkedHashMap<>();
+        jdbc.query("""
+                select ord, section_code, question_version_id, question_id, interaction_kind,
+                       content::text as c, group_version_id, group_position, group_content::text as gc,
+                       group_transcript, bookmarked
+                  from results_attempt_question_contents(?)
+                """, rs -> {
+            UUID qvid = rs.getObject("question_version_id", UUID.class);
+            out.put(qvid, new QuestionContentRow(
+                    rs.getInt("ord"),
+                    rs.getString("section_code"),
+                    qvid,
+                    rs.getObject("question_id", UUID.class),
+                    rs.getString("interaction_kind"),
+                    tree(rs.getString("c")),
+                    rs.getObject("group_version_id", UUID.class),
+                    (Integer) rs.getObject("group_position"),
+                    tree(rs.getString("gc")),
+                    rs.getString("group_transcript"),
+                    rs.getBoolean("bookmarked")));
+        }, attemptId);
         return out;
     }
 
