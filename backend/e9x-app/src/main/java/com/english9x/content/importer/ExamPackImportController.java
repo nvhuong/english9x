@@ -30,27 +30,33 @@ class ExamPackImportController {
     }
 
     @GetMapping("/api/cms/import/exam-pack/sample.json")
-    @Operation(summary = "Download a ready-to-edit TOEIC 2-Block JSON Exam Pack sample")
-    ResponseEntity<byte[]> sampleJson() {
-        return download(MediaType.APPLICATION_JSON, "toeic-exam-pack-sample.json", service.sampleJsonBytes());
+    @Operation(summary = "Download a ready-to-edit JSON Exam Pack sample for any of the 6 certificates")
+    ResponseEntity<byte[]> sampleJson(@RequestParam(required = false, defaultValue = "TOEIC") String examCode) {
+        String code = (examCode == null || examCode.isBlank()) ? "TOEIC" : examCode.trim().toUpperCase(java.util.Locale.ROOT);
+        String slug = code.toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+        return download(MediaType.APPLICATION_JSON, slug + "-exam-pack-sample.json", service.sampleJsonBytes(code));
     }
 
     @GetMapping("/api/cms/import/exam-pack/sample.csv")
-    @Operation(summary = "Download a ready-to-edit TOEIC 7-Part CSV Exam Pack sample")
-    ResponseEntity<byte[]> sampleCsv() {
-        return download(CSV_UTF8, "toeic-exam-pack-sample.csv", service.sampleCsvBytes());
+    @Operation(summary = "Download a ready-to-edit CSV Exam Pack sample for any of the 6 certificates")
+    ResponseEntity<byte[]> sampleCsv(@RequestParam(required = false, defaultValue = "TOEIC") String examCode) {
+        String code = (examCode == null || examCode.isBlank()) ? "TOEIC" : examCode.trim().toUpperCase(java.util.Locale.ROOT);
+        String slug = code.toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+        return download(CSV_UTF8, slug + "-exam-pack-sample.csv", service.sampleCsvBytes(code));
     }
 
     @PostMapping(path = "/api/cms/import/exam-pack", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Import a complete multi-part TOEIC / official exam pack (.json or .csv + optional .zip of .mp3/.png media)")
+    @Operation(summary = "Import a complete multi-part official exam pack (.json or .csv + optional .zip of .mp3/.png media) across any of the 6 certificates")
     ResponseEntity<ExamPackImportService.PackResult> importPack(
             @RequestParam(required = false) String examCode,
+            @RequestParam(required = false) String variant,
             @RequestParam(required = false) String title,
             @RequestParam(defaultValue = "true") boolean publish,
             @RequestParam(defaultValue = "true") boolean createExam,
             MultipartHttpServletRequest request) {
         ExamPackImportService.PackResult res = service.importPack(
                 examCode,
+                variant,
                 title,
                 publish,
                 createExam,

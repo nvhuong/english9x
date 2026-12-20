@@ -77,6 +77,63 @@ const SKIN_META: Record<string, SimulatorSkinMeta> = {
   },
 };
 
+function isFullLengthOfficialExam(e: MockExamSummary): boolean {
+  if (e.sections.length < 2) return false;
+  switch (e.examCode) {
+    case 'TOEIC':
+      return e.totalQuestions >= 180;
+    case 'TOEIC_SW':
+      return e.totalQuestions >= 18 && e.totalDurationSec >= 3600;
+    case 'IELTS':
+      return e.totalQuestions >= 80;
+    case 'TOEFL':
+      return e.totalQuestions >= 50;
+    case 'VSTEP':
+      return e.totalQuestions >= 75;
+    case 'APTIS':
+      return e.totalQuestions >= 54;
+    default:
+      return e.totalQuestions >= 80;
+  }
+}
+
+function isRapidMiniExam(e: MockExamSummary): boolean {
+  if (e.sections.length < 2) return false;
+  switch (e.examCode) {
+    case 'TOEIC':
+      return e.totalQuestions >= 40 && e.totalQuestions <= 70 && e.totalDurationSec <= 2400;
+    case 'TOEIC_SW':
+      return e.totalQuestions >= 6 && e.totalQuestions <= 12 && e.totalDurationSec <= 2100;
+    case 'IELTS':
+    case 'VSTEP':
+      return e.totalQuestions >= 18 && e.totalQuestions <= 34 && e.totalDurationSec <= 2700;
+    case 'TOEFL':
+    case 'APTIS':
+      return e.totalQuestions >= 18 && e.totalQuestions <= 32 && e.totalDurationSec <= 2400;
+    default:
+      return e.totalDurationSec <= 2400;
+  }
+}
+
+function formatSwitcherLabels(examCode: string): { full: string; mini: string } {
+  switch (examCode) {
+    case 'TOEIC':
+      return { full: '🏆 Full Test 200 câu (120 phút)', mini: '⚡ Mini-Test 50 câu (30 phút)' };
+    case 'TOEIC_SW':
+      return { full: '🏆 Full Test 19 nhiệm vụ (80 phút)', mini: '⚡ Mini-Test 8 nhiệm vụ (25 phút)' };
+    case 'IELTS':
+      return { full: '🏆 Full Test 85 câu CDI (164 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (35 phút)' };
+    case 'TOEFL':
+      return { full: '🏆 Full Test 54 câu (116 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (30 phút)' };
+    case 'VSTEP':
+      return { full: '🏆 Full Test 80 câu Bộ GD&ĐT (172 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (35 phút)' };
+    case 'APTIS':
+      return { full: '🏆 Full Test 58 câu Hội Đồng Anh (127 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (30 phút)' };
+    default:
+      return { full: '🏆 Full Test Chuẩn Quốc Tế', mini: '⚡ Mini-Test Nước Rút (25–35 phút)' };
+  }
+}
+
 function playTestTone(): boolean {
   try {
     const Ctx = window.AudioContext;
@@ -145,24 +202,22 @@ export default function VirtualExamHallPage() {
   const [formatFilter, setFormatFilter] = useState<'ALL' | 'FULL_200' | 'MINI_50'>('ALL');
   const multiPartExams = useMemo(() => exams.filter((e) => e.sections.length >= 2), [exams]);
   const miniTestsCount = exams.length - multiPartExams.length;
-  const hasFull200 = useMemo(() => multiPartExams.some((e) => e.totalQuestions >= 180), [multiPartExams]);
-  const hasMini50 = useMemo(
-    () => multiPartExams.some((e) => e.totalQuestions >= 40 && e.totalQuestions <= 70 && e.totalDurationSec <= 2400),
-    [multiPartExams],
-  );
+  const hasFullLength = useMemo(() => multiPartExams.some(isFullLengthOfficialExam), [multiPartExams]);
+  const hasRapidMini = useMemo(() => multiPartExams.some(isRapidMiniExam), [multiPartExams]);
+  const switcherLabels = useMemo(() => formatSwitcherLabels(selectedExam), [selectedExam]);
 
   // By default show full multi-section official exam simulators (avoid cluttering with 1-section chapter quizzes)
   const officialSimulators = useMemo(() => {
     const base = !showMiniTests && multiPartExams.length > 0 ? multiPartExams : exams;
     const pool = base.filter((e) => {
-      if (formatFilter === 'FULL_200') return e.totalQuestions >= 180;
-      if (formatFilter === 'MINI_50') return e.totalQuestions >= 40 && e.totalQuestions <= 70 && e.totalDurationSec <= 2400;
+      if (formatFilter === 'FULL_200') return isFullLengthOfficialExam(e);
+      if (formatFilter === 'MINI_50') return isRapidMiniExam(e);
       return true;
     });
     const score = (e: MockExamSummary) =>
       (e.activeAttemptId ? 8 : 0) +
       (e.entitled ? 4 : 0) +
-      (e.totalQuestions >= 180 ? 3 : e.totalQuestions >= 45 ? 2 : 0) +
+      (isFullLengthOfficialExam(e) ? 3 : isRapidMiniExam(e) ? 2 : 0) +
       (e.sections.length >= 2 ? 1 : 0);
     return [...pool].sort((a, b) => score(b) - score(a));
   }, [exams, multiPartExams, showMiniTests, formatFilter]);
@@ -262,15 +317,15 @@ export default function VirtualExamHallPage() {
           )}
         </div>
 
-        {/* TOEIC Full Test 200Q (120m) vs Rapid Mini-Test 50Q (30m) Switcher */}
-        {(hasFull200 || hasMini50) && (
+        {/* Full Official Simulator vs Rapid Mini-Test Switcher across all 6 Exam Systems */}
+        {(hasFullLength || hasRapidMini) && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="toeic-format-switcher">
             <span className="mr-1 text-xs font-bold text-muted">Chế độ luyện đề:</span>
             {(
               [
                 { id: 'ALL', label: '📋 Tất cả đề chuẩn' },
-                ...(hasFull200 ? [{ id: 'FULL_200', label: '🏆 Full Test 200 câu (120 phút)' }] : []),
-                ...(hasMini50 ? [{ id: 'MINI_50', label: '⚡ Mini-Test 50 câu (30 phút)' }] : []),
+                ...(hasFullLength ? [{ id: 'FULL_200', label: switcherLabels.full }] : []),
+                ...(hasRapidMini ? [{ id: 'MINI_50', label: switcherLabels.mini }] : []),
               ] as Array<{ id: 'ALL' | 'FULL_200' | 'MINI_50'; label: string }>
             ).map((f) => (
               <button
@@ -372,11 +427,11 @@ export default function VirtualExamHallPage() {
                         <Badge tone={meta.tone}>
                           <span aria-hidden="true">{meta.icon}</span> {meta.shortLabel}
                         </Badge>
-                        {exam.totalQuestions >= 180 && (
-                          <Badge tone="sky">🏆 Full Test {exam.totalQuestions} câu chuẩn ETS</Badge>
+                        {isFullLengthOfficialExam(exam) && (
+                          <Badge tone="sky">🏆 Full Test {exam.totalQuestions} câu/nhiệm vụ chuẩn</Badge>
                         )}
-                        {exam.totalQuestions >= 40 && exam.totalQuestions <= 70 && exam.totalDurationSec <= 2400 && (
-                          <Badge tone="warning">⚡ Mini-Test 30 phút ({exam.totalQuestions} câu)</Badge>
+                        {isRapidMiniExam(exam) && (
+                          <Badge tone="warning">⚡ Mini-Test {totalMinutes} phút ({exam.totalQuestions} câu)</Badge>
                         )}
                         {exam.entitled && <Badge tone="mint">✓ Đã mở khoá</Badge>}
                         {exam.variant && <Badge tone="neutral">{exam.variant}</Badge>}

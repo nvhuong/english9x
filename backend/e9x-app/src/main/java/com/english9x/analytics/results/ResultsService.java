@@ -17,6 +17,7 @@ import com.english9x.analytics.results.ResultsRepository.QuestionContentRow;
 import com.english9x.analytics.results.ResultsRepository.TestMeta;
 import com.english9x.billing.api.Entitlements;
 import com.english9x.content.media.api.MediaUrls;
+import com.english9x.content.media.api.StagedFiles;
 import com.english9x.grading.api.AttemptSolutions;
 import com.english9x.grading.api.DisplayedScores;
 import com.english9x.org.api.CurrentContextHolder;
@@ -24,6 +25,9 @@ import com.english9x.platform.jobs.api.JobQueue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -46,23 +50,27 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class ResultsService {
 
+    record LoadedRecording(byte[] bytes, String mime) {}
+
     private final ResultsRepository repo;
     private final AttemptSolutions solutions;
     private final Entitlements entitlements;
     private final MediaUrls mediaUrls;
+    private final StagedFiles staged;
     private final JobQueue jobs;
     private final ObjectMapper json;
     private final Clock clock;
     private final Duration grace;
     private final int recommendationCount;
 
-    ResultsService(ResultsRepository repo, AttemptSolutions solutions, Entitlements entitlements, MediaUrls mediaUrls, JobQueue jobs, ObjectMapper json, Clock clock,
+    ResultsService(ResultsRepository repo, AttemptSolutions solutions, Entitlements entitlements, MediaUrls mediaUrls, StagedFiles staged, JobQueue jobs, ObjectMapper json, Clock clock,
             @Value("${e9x.exam.late-sync-grace:2m}") Duration grace,
             @Value("${e9x.results.recommendation-count:3}") int recommendationCount) {
         this.repo = repo;
         this.solutions = solutions;
         this.entitlements = entitlements;
         this.mediaUrls = mediaUrls;
+        this.staged = staged;
         this.jobs = jobs;
         this.json = json;
         this.clock = clock;
@@ -136,11 +144,37 @@ class ResultsService {
                     cr == null ? null : cr.groupVersionId(),
                     cr == null ? null : cr.groupPosition(),
                     stimulus,
-                    cr != null && cr.bookmarked()));
+                    cr != null && cr.bookmarked(),
+                    cr == null ? null : cr.sampleAnswer(),
+                    cr == null ? null : cr.gradingNotes(),
+                    cr != null && cr.hasRecording(),
+                    cr == null ? null : cr.recordingSizeBytes()));
         }
         List<SkillScore> skills = skills(attemptId);
         return new AttemptResult(head.id(), "READY", head.examCode(), meta.variant(), meta.title(), head.interrupted(), head.submittedAt(),
                 aiStatus, hasActiveAi, skills, questions, feedback(attemptId));
+    }
+
+    @Transactional(readOnly = true)
+    public LoadedRecording myRecording(UUID attemptId, UUID questionId) {
+        UUID user = me();
+        ResultsRepository.RecordingRow row = repo.recording(attemptId, questionId, user).orElseThrow(ResultsProblems::notFound);
+        Path tmp = null;
+        try {
+            tmp = Files.createTempFile("e9x-my-rec-", ".webm");
+            staged.get(row.storagePath(), tmp);
+            return new LoadedRecording(Files.readAllBytes(tmp), row.mimeType() == null ? "audio/webm" : row.mimeType());
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot read speaking recording", e);
+        } finally {
+            if (tmp != null) {
+                try {
+                    Files.deleteIfExists(tmp);
+                } catch (IOException ignored) {
+                    // best-effort temp file cleanup
+                }
+            }
+        }
     }
 
     private String signedMedia(JsonNode node, String field) {

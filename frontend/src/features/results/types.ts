@@ -45,6 +45,10 @@ export interface QuestionResult {
   groupPosition?: number | null;
   stimulus?: QuestionStimulus | null;
   bookmarked?: boolean;
+  sampleAnswer?: string | null;
+  gradingNotes?: string | null;
+  hasRecording?: boolean;
+  recordingSizeBytes?: number | null;
 }
 
 export interface AiFeedback {

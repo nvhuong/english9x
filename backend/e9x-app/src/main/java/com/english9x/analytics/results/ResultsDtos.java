@@ -37,7 +37,11 @@ final class ResultsDtos {
             UUID groupVersionId,
             Integer groupPosition,
             QuestionStimulus stimulus,
-            boolean bookmarked) {}
+            boolean bookmarked,
+            String sampleAnswer,
+            String gradingNotes,
+            boolean hasRecording,
+            Long recordingSizeBytes) {}
 
     record AiFeedback(UUID questionId, double band, JsonNode result) {}
 

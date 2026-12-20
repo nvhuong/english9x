@@ -25,6 +25,7 @@ import {
   type PracticeExerciseView,
   type PracticeTypeSummary,
 } from './practiceApi';
+import { ExamStudyToolkit } from './ExamStudyToolkit';
 import { ToeicStudyToolkit } from './ToeicStudyToolkit';
 
 const EXAMS = [
@@ -814,21 +815,44 @@ export default function PracticeArenaPage() {
         </section>
       )}
 
-      {/* 1B. DEDICATED TOEIC 7-PART MINI-SET BAR & BUSINESS VOCABULARY / TRAP HANDBOOK */}
-      {(examFilter === 'TOEIC' || (!examFilter && current?.examCode === 'TOEIC')) && (
-        <ToeicStudyToolkit
-          activeTypeCode={typeFilter}
-          onSelectType={(tp, sk) => {
-            const sp = new URLSearchParams(searchParams);
-            sp.set('exam', 'TOEIC');
-            if (sk) sp.set('skill', sk);
-            else sp.delete('skill');
-            if (tp) sp.set('type', tp);
-            else sp.delete('type');
-            setSearchParams(sp, { replace: true });
-          }}
-        />
-      )}
+      {/* 1B. DEDICATED CERTIFICATE STUDY TOOLKIT (PART QUICK-JUMP BAR + RUBRIC & VOCAB/TRAP HANDBOOK FOR ALL 6 EXAMS) */}
+      {(() => {
+        const activeExam = examFilter || current?.examCode || '';
+        if (activeExam === 'TOEIC') {
+          return (
+            <ToeicStudyToolkit
+              activeTypeCode={typeFilter}
+              onSelectType={(tp, sk) => {
+                const sp = new URLSearchParams(searchParams);
+                sp.set('exam', 'TOEIC');
+                if (sk) sp.set('skill', sk);
+                else sp.delete('skill');
+                if (tp) sp.set('type', tp);
+                else sp.delete('type');
+                setSearchParams(sp, { replace: true });
+              }}
+            />
+          );
+        }
+        if (activeExam) {
+          return (
+            <ExamStudyToolkit
+              examCode={activeExam}
+              activeTypeCode={typeFilter}
+              onSelectType={(tp, sk) => {
+                const sp = new URLSearchParams(searchParams);
+                sp.set('exam', activeExam);
+                if (sk) sp.set('skill', sk);
+                else sp.delete('skill');
+                if (tp) sp.set('type', tp);
+                else sp.delete('type');
+                setSearchParams(sp, { replace: true });
+              }}
+            />
+          );
+        }
+        return null;
+      })()}
 
       {/* 3. ACTIVE INTERACTIVE EXERCISE WORKSPACE */}
       {loading ? (

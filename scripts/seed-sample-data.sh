@@ -34,17 +34,19 @@ node "$ROOT/scripts/seed-sample-data.mjs" "$@"
 if command -v docker >/dev/null 2>&1; then
   echo "--- [4/5] Khởi tạo Khóa học, Đề thi mẫu & Đánh giá năng lực ---"
   $COMPOSE exec -T postgres psql -v ON_ERROR_STOP=1 -q -U e9x_owner -d e9x < "$ROOT/scripts/seed-sample-full.sql"
-  if [ -d "$ROOT/scripts/media/toeic" ]; then
-    echo "--- [5/5] Tải 28 file MP3 giọng đọc tiếng Anh thật & 7 ảnh/biểu đồ nét cao lên MinIO S3 ---"
-    $COMPOSE run --rm -T --no-deps -v "$ROOT/scripts/media/toeic:/seed-media:ro" --entrypoint bash minio-init -c '
-      export MC_CONFIG_DIR=/tmp/mc
-      mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
-      for f in /seed-media/*.mp3; do [ -e "$f" ] && mc cp --attr "Content-Type=audio/mpeg" "$f" "local/$E9X_MINIO_BUCKET/$(basename "${f%.mp3}")" >/dev/null; done
-      for f in /seed-media/*.png; do [ -e "$f" ] && mc cp --attr "Content-Type=image/png"  "$f" "local/$E9X_MINIO_BUCKET/$(basename "${f%.png}")" >/dev/null; done
-    '
-  fi
-  echo "✔ [KHÓA HỌC & ĐỀ THI] Đã nạp đủ 6 hệ thống kỳ thi, 93 dạng bài, 8 khóa học & 7 Phòng thi ảo chính thức!"
-  echo "✔ [MEDIA & RADAR] Đã nạp toàn bộ MP3 giọng đọc thật, ảnh biểu đồ Retina 2x & Radar điểm yếu mẫu!"
+  for MEDIA_SUB in toeic exams; do
+    if [ -d "$ROOT/scripts/media/$MEDIA_SUB" ]; then
+      echo "--- [5/5] Tải gói Media chuẩn quốc tế ($MEDIA_SUB: MP3 giọng đọc thật & ảnh Retina 2x) lên MinIO S3 ---"
+      $COMPOSE run --rm -T --no-deps -v "$ROOT/scripts/media/$MEDIA_SUB:/seed-media:ro" --entrypoint bash minio-init -c '
+        export MC_CONFIG_DIR=/tmp/mc
+        mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
+        for f in /seed-media/*.mp3; do [ -e "$f" ] && mc cp --attr "Content-Type=audio/mpeg" "$f" "local/$E9X_MINIO_BUCKET/$(basename "${f%.mp3}")" >/dev/null; done
+        for f in /seed-media/*.png; do [ -e "$f" ] && mc cp --attr "Content-Type=image/png"  "$f" "local/$E9X_MINIO_BUCKET/$(basename "${f%.png}")" >/dev/null; done
+      '
+    fi
+  done
+  echo "✔ [KHÓA HỌC & ĐỀ THI] Đã nạp đủ 6 hệ thống chứng chỉ, 93 dạng bài, 8 khóa học & trọn bộ Full Test + Mini-Test chuẩn quốc tế!"
+  echo "✔ [MEDIA & RADAR] Đã nạp toàn bộ MP3 giọng đọc tiếng Anh thật, ảnh/biểu đồ/bản đồ Retina 2x & Radar điểm yếu mẫu!"
 fi
 
 echo ""

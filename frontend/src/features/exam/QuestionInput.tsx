@@ -223,7 +223,13 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
       const label = text(content.labelNumber) || String(number);
       return (
         <div className="flex flex-col gap-2">
-          <p className="font-serif text-lg text-ink">{t('q.label', { n: label })}</p>
+          {rawStem && (
+            <p className="font-serif text-lg font-semibold text-ink">
+              <span className="mr-2 font-sans text-sm font-bold text-muted">{number}.</span>
+              {rawStem}
+            </p>
+          )}
+          <p className="font-serif text-base text-ink">{t('q.label', { n: label })}</p>
           {choices.length > 0 ? (
             <select aria-label={t('q.label', { n: label })} value={asString(value)} onChange={(e) => onChange(e.target.value)} className={`self-start ${selectClass}`}>
               <option value="">{t('q.pick')}</option>
@@ -416,7 +422,7 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
             </div>
           )}
           {bullets.length > 0 && <ul className="list-disc pl-6 text-ink">{bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
-          {qs.length > 0 && <ol className="list-decimal pl-6 text-ink">{qs.map((q) => <li key={q}>{q}</li>)}</ol>}
+          {qs.length > 0 && <ol className="list-decimal pl-6 text-ink">{qs.map((q) => <li key={q}>{q.replace(/^\d+[.)]\s*/, '')}</li>)}</ol>}
         </div>
       );
     }

@@ -23,6 +23,7 @@ export default function ExamPackImportPage() {
   const orgId = useContextStore((s) => s.orgId);
 
   const [examCode, setExamCode] = useState<string>('TOEIC');
+  const [variant, setVariant] = useState<string>('');
   const [title, setTitle] = useState<string>('');
   const [createExam, setCreateExam] = useState<boolean>(true);
   const [publish, setPublish] = useState<boolean>(true);
@@ -46,7 +47,8 @@ export default function ExamPackImportPage() {
   const downloadSample = async (format: 'csv' | 'json') => {
     setError(null);
     try {
-      const res = await fetch(`/api/cms/import/exam-pack/sample.${format}`, {
+      const qs = examCode ? `?examCode=${encodeURIComponent(examCode)}` : '';
+      const res = await fetch(`/api/cms/import/exam-pack/sample.${format}${qs}`, {
         method: 'GET',
         headers: authHeaders(),
       });
@@ -57,7 +59,8 @@ export default function ExamPackImportPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `toeic-exam-pack-sample.${format}`;
+      const slug = (examCode || 'toeic').toLowerCase().replace(/_/g, '-');
+      a.download = `${slug}-exam-pack-sample.${format}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -76,6 +79,7 @@ export default function ExamPackImportPage() {
     try {
       const qs = new URLSearchParams();
       if (examCode) qs.set('examCode', examCode);
+      if (variant) qs.set('variant', variant);
       if (title.trim()) qs.set('title', title.trim());
       qs.set('createExam', String(createExam));
       qs.set('publish', String(publish));
@@ -125,12 +129,12 @@ export default function ExamPackImportPage() {
       <header className="bg-genz-hero-card rounded-3xl border border-line p-6 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Badge tone="sky">📦 BULK EXAM &amp; MEDIA IMPORTER</Badge>
+            <Badge tone="sky">📦 BULK 6-CERTIFICATE EXAM &amp; MEDIA IMPORTER</Badge>
             <h1 className="mt-2 font-sans text-2xl font-black tracking-tight text-ink sm:text-3xl">
-              Import Đề Thi TOEIC &amp; Đa Kỹ Năng Hàng Loạt (CSV / JSON + ZIP Audio/Ảnh)
+              Import Đề Thi 6 Chứng Chỉ Hàng Loạt (TOEIC • TOEIC S&amp;W • IELTS • TOEFL iBT • VSTEP • Aptis)
             </h1>
             <p className="mt-1 text-sm text-muted">
-              Tải lên 1 tệp bảng tính <strong>.csv</strong> hoặc <strong>.json</strong> kèm gói nén <strong>.zip</strong> chứa các file nghe <code>.mp3</code> và ảnh/biểu đồ <code>.png</code>. Hệ thống tự động kiểm định 93 JSON Schema, đẩy Media lên MinIO S3, sinh bảng quy đổi điểm chuẩn ETS 10–990 và xuất bản ngay ra Phòng thi ảo.
+              Tải lên 1 tệp bảng tính <strong>.csv</strong> hoặc <strong>.json</strong> kèm gói nén <strong>.zip</strong> chứa các file nghe <code>.mp3</code> và ảnh/biểu đồ/bản đồ <code>.png</code>. Hệ thống tự động kiểm định 93 JSON Schema, đẩy Media lên MinIO S3, tự sinh bảng quy đổi điểm chuẩn quốc tế (ETS 990 / IELTS Band 9.0 / TOEFL 120 / VSTEP 10.0 / Aptis 200) và xuất bản ngay ra Phòng thi ảo.
             </p>
           </div>
         </div>
@@ -138,9 +142,9 @@ export default function ExamPackImportPage() {
 
       {/* STEP 1: SAMPLE TEMPLATES */}
       <section className="card-bento flex flex-col gap-3 rounded-3xl p-5 sm:p-6">
-        <h2 className="font-sans text-lg font-extrabold text-ink">Bước 1 · Tải tệp mẫu chuẩn ETS (CSV hoặc JSON)</h2>
+        <h2 className="font-sans text-lg font-extrabold text-ink">Bước 1 · Tải tệp mẫu chuẩn theo chứng chỉ đang chọn ({examCode})</h2>
         <p className="text-xs leading-relaxed text-muted sm:text-sm">
-          Trong cột <code>audioFile</code> / <code>imageFile</code> (hoặc <code>groupAudioFile</code> / <code>groupImageFile</code> cho hội thoại Part 3–4), bạn chỉ cần điền tên file trong gói <code>.zip</code> (ví dụ <code>part1_q1.mp3</code>, <code>chart_q65.png</code>) hoặc mã UUID Media có sẵn. Các dòng có cùng <code>groupKey</code> sẽ tự động gom thành chùm câu hỏi chung đoạn văn/hội thoại.
+          Tệp mẫu tự động thay đổi theo chứng chỉ bạn chọn ở Bước 2 (<code>{examCode}</code>). Trong cột <code>audioFile</code> / <code>imageFile</code> (hoặc <code>groupAudioFile</code> / <code>groupImageFile</code>), bạn chỉ cần điền tên file trong gói <code>.zip</code> (ví dụ <code>part1_q1.mp3</code>, <code>chart_task1.png</code>) hoặc mã UUID Media có sẵn.
         </p>
         <div className="flex flex-wrap items-center gap-2.5">
           <Button
@@ -149,7 +153,7 @@ export default function ExamPackImportPage() {
             data-testid="btn-download-sample-csv"
             onClick={() => void downloadSample('csv')}
           >
-            📥 Tải mẫu CSV (Excel / Google Sheets)
+            📥 Tải mẫu CSV ({examCode})
           </Button>
           <Button
             variant="secondary"
@@ -157,7 +161,7 @@ export default function ExamPackImportPage() {
             data-testid="btn-download-sample-json"
             onClick={() => void downloadSample('json')}
           >
-            📥 Tải mẫu JSON (Cấu trúc 2-Block TOEIC)
+            📥 Tải mẫu JSON ({examCode})
           </Button>
         </div>
       </section>
@@ -175,7 +179,11 @@ export default function ExamPackImportPage() {
               id="pack-exam-code"
               data-testid="select-pack-exam-code"
               value={examCode}
-              onChange={(e) => setExamCode(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setExamCode(next);
+                setVariant(next === 'IELTS' ? 'AC' : next === 'APTIS' ? 'GENERAL' : next === 'VSTEP' ? 'B1_C1' : '');
+              }}
               disabled={busy}
               className="rounded-xl border border-edge bg-surface px-3.5 py-2.5 text-sm font-bold text-ink"
             >
@@ -186,6 +194,34 @@ export default function ExamPackImportPage() {
               ))}
             </select>
           </div>
+
+          {(examCode === 'IELTS' || examCode === 'APTIS') && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pack-exam-variant" className="text-xs font-extrabold uppercase tracking-wider text-muted">
+                Phân hệ (Variant)
+              </label>
+              <select
+                id="pack-exam-variant"
+                data-testid="select-pack-exam-variant"
+                value={variant || (examCode === 'IELTS' ? 'AC' : 'GENERAL')}
+                onChange={(e) => setVariant(e.target.value)}
+                disabled={busy}
+                className="rounded-xl border border-edge bg-surface px-3.5 py-2.5 text-sm font-bold text-ink"
+              >
+                {examCode === 'IELTS' ? (
+                  <>
+                    <option value="AC">AC — IELTS Academic (Học thuật)</option>
+                    <option value="GT">GT — IELTS General Training (Tổng quát)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="GENERAL">GENERAL — Aptis ESOL General</option>
+                    <option value="ADVANCED">ADVANCED — Aptis ESOL Advanced</option>
+                  </>
+                )}
+              </select>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="pack-exam-title" className="text-xs font-extrabold uppercase tracking-wider text-muted">

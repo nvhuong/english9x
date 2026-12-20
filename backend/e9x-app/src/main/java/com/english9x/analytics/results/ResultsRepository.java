@@ -33,6 +33,8 @@ class ResultsRepository {
 
     record Lesson(String typeCode, UUID courseId, String courseTitle, UUID lessonId, String title) {}
 
+    record RecordingRow(String storagePath, String mimeType) {}
+
     record QuestionContentRow(
             int ord,
             String sectionCode,
@@ -44,7 +46,11 @@ class ResultsRepository {
             Integer groupPosition,
             JsonNode groupContent,
             String groupTranscript,
-            boolean bookmarked) {}
+            boolean bookmarked,
+            String sampleAnswer,
+            String gradingNotes,
+            boolean hasRecording,
+            Long recordingSizeBytes) {}
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -151,10 +157,12 @@ class ResultsRepository {
         jdbc.query("""
                 select ord, section_code, question_version_id, question_id, interaction_kind,
                        content::text as c, group_version_id, group_position, group_content::text as gc,
-                       group_transcript, bookmarked
+                       group_transcript, bookmarked, sample_answer, grading_notes, has_recording, recording_size_bytes
                   from results_attempt_question_contents(?)
                 """, rs -> {
             UUID qvid = rs.getObject("question_version_id", UUID.class);
+            long recBytes = rs.getLong("recording_size_bytes");
+            Long recSize = rs.wasNull() ? null : recBytes;
             out.put(qvid, new QuestionContentRow(
                     rs.getInt("ord"),
                     rs.getString("section_code"),
@@ -166,9 +174,28 @@ class ResultsRepository {
                     (Integer) rs.getObject("group_position"),
                     tree(rs.getString("gc")),
                     rs.getString("group_transcript"),
-                    rs.getBoolean("bookmarked")));
+                    rs.getBoolean("bookmarked"),
+                    rs.getString("sample_answer"),
+                    rs.getString("grading_notes"),
+                    rs.getBoolean("has_recording"),
+                    recSize));
         }, attemptId);
         return out;
+    }
+
+    Optional<RecordingRow> recording(UUID attemptId, UUID questionId, UUID userId) {
+        return jdbc.query("""
+                select sr.storage_path, sr.mime_type
+                  from speaking_recordings sr
+                  join exam_attempts a on a.id = sr.attempt_id
+                 where sr.attempt_id = ?
+                   and sr.question_id = ?
+                   and sr.user_id = ?
+                   and a.user_id = ?
+                   and a.status = 'SUBMITTED'
+                """,
+                (rs, n) -> new RecordingRow(rs.getString("storage_path"), rs.getString("mime_type")),
+                attemptId, questionId, userId, userId).stream().findFirst();
     }
 
     List<TypeRate> typeRates(UUID userId, String exam) {

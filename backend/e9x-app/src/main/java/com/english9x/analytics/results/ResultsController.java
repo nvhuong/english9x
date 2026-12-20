@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,6 +41,16 @@ class ResultsController {
     @Operation(summary = "The result of one of my attempts")
     ResponseEntity<AttemptResult> attempt(@PathVariable UUID id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.attempt(id));
+    }
+
+    @GetMapping("/attempts/{id}/recordings/{questionId}")
+    @Operation(summary = "Replay my own submitted Speaking recording on the post-exam review page")
+    ResponseEntity<byte[]> myRecording(@PathVariable UUID id, @PathVariable UUID questionId) {
+        ResultsService.LoadedRecording rec = service.myRecording(id, questionId);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(rec.mime()))
+                .body(rec.bytes());
     }
 
     @PostMapping("/unlock-ai")
