@@ -6,7 +6,7 @@ export { Dialog, type DialogProps } from './Dialog';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Highlighter, type HighlighterProps, type WordRange } from './Highlighter';
 export { Input, type InputProps } from './Input';
-export { QuestionNavigator, type NavigatorQuestion, type QuestionNavigatorProps } from './QuestionNavigator';
+export { QuestionNavigator, type NavigatorQuestion, type NavigatorSegment, type QuestionNavigatorProps } from './QuestionNavigator';
 export { RecorderShell, type RecorderPhase, type RecorderShellProps } from './RecorderShell';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, type TableProps } from './Table';

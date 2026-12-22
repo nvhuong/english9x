@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { publicKey } from '../../app/stores/context';
-import { Badge, Button, Dialog, QuestionNavigator, cn } from '../../design';
+import { Badge, Button, Dialog, QuestionNavigator, cn, type NavigatorSegment } from '../../design';
 import { DEFAULT_AUTOSAVE_MS, autosaveIntervalMs, examApi } from './examApi';
 import { ExamImage } from './ExamImage';
-import { isAnswered, kindOfQuestion, text } from './kinds';
+import { isAnswered, kindOfQuestion, optionsOf, text } from './kinds';
 import { ListeningPlayer } from './ListeningPlayer';
 import { QuestionInput } from './QuestionInput';
 import { ReadingSplitView, type ExamFontScale } from './ReadingSplitView';
@@ -15,6 +15,7 @@ import { ServerClock } from './serverClock';
 import { SpeakingRecorder } from './SpeakingRecorder';
 import type { ExamAttemptView, ExamGroup, ExamQuestion } from './types';
 import { useAnswerSync } from './useAnswerSync';
+import { WritingEditor } from './WritingEditor';
 
 interface Flat {
   q: ExamQuestion;
@@ -341,7 +342,11 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
       curKindForCluster !== 'ESSAY',
   );
   const defaultClusterGroup = Boolean(
-    cur && ((view.examCode === 'TOEIC' && /^TOEIC_P[3467]_/.test(cur.q.typeCode)) || practiceMode),
+    cur &&
+      ((view.examCode === 'TOEIC' && /^TOEIC_P[3467]_/.test(cur.q.typeCode)) ||
+        // Official IELTS CDI exams (Full 40Q & Mini 10–14Q) show the whole Part/Passage question sheet at once
+        (view.examCode === 'IELTS' && flat.length >= 8) ||
+        practiceMode),
   );
   const isQuestionCluster = canClusterGroup && (groupViewOverride ?? defaultClusterGroup);
   const curGroupId = cur?.g.groupId ?? '';
@@ -351,6 +356,31 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
       .map((entry, idx) => ({ ...entry, idx }))
       .filter((entry) => entry.g.groupId === curGroupId);
   }, [isQuestionCluster, flat, curGroupId]);
+
+  // Bring the selected question into view inside a cluster (navigator click, Next / Previous), and put the caret in its first field
+  const prevIndexRef = useRef(index);
+  useEffect(() => {
+    if (prevIndexRef.current === index) return;
+    prevIndexRef.current = index;
+    if (!isQuestionCluster || !curQuestionId) return;
+    const el = document.getElementById(`exam-q-${curQuestionId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const field = el.querySelector<HTMLElement>('input:not([type="radio"]):not([type="checkbox"]), select, textarea');
+    field?.focus({ preventScroll: true });
+  }, [index, isQuestionCluster, curQuestionId]);
+
+  // Real IELTS CDI footer: one segment per Part (Listening) / Passage (Reading), only the current one expanded
+  const navSegments = useMemo<NavigatorSegment[] | undefined>(() => {
+    if (view.examCode !== 'IELTS' || section.groups.length < 2) return undefined;
+    const label = section.skill === 'READING' ? 'Passage' : 'Part';
+    let start = 0;
+    return section.groups.map((g, gi) => {
+      const seg = { label: `${label} ${gi + 1}`, start, end: start + g.questions.length - 1 };
+      start += g.questions.length;
+      return seg;
+    });
+  }, [view.examCode, section]);
 
   const curAudioId = cur ? text(cur.q.content.audioMediaId) || text(cur.g.content.audioMediaId) : '';
 
@@ -387,9 +417,11 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
   const answeredCount = navQuestions.filter((q) => q.answered).length;
   const candidateCode = `E9X-${view.attemptId.slice(0, 6).toUpperCase()}`;
 
-  const prevStepIndex = isQuestionCluster && clusterEntries.length > 0 ? clusterEntries[0]!.idx - 1 : index - 1;
+  const isIelts = view.examCode === 'IELTS';
+  // IELTS moves one question at a time (the cluster stays on screen and scrolls); TOEIC clusters jump set by set
+  const prevStepIndex = !isIelts && isQuestionCluster && clusterEntries.length > 0 ? clusterEntries[0]!.idx - 1 : index - 1;
   const nextStepIndex =
-    isQuestionCluster && clusterEntries.length > 0
+    !isIelts && isQuestionCluster && clusterEntries.length > 0
       ? clusterEntries[clusterEntries.length - 1]!.idx + 1
       : index + 1;
 
@@ -641,7 +673,7 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
               {isQuestionCluster ? '1️⃣ Xem từng câu' : `📑 Xem cả cụm (${cur.g.questions.length} câu)`}
             </button>
           )}
-          {(() => {
+          {!isIelts && (() => {
             const spent = questionElapsed[cur.q.questionId] ?? 0;
             const minWords = typeof cur.q.content.minWords === 'number' ? cur.q.content.minWords : 0;
             const recommended =
@@ -675,9 +707,11 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
               </span>
             );
           })()}
-          <Badge tone={flags.has(cur.q.questionId) ? 'warning' : 'neutral'}>
-            {flags.has(cur.q.questionId) ? '⚑ Đã đánh dấu xem lại' : `${cur.q.points} pt`}
-          </Badge>
+          {!isIelts && (
+            <Badge tone={flags.has(cur.q.questionId) ? 'warning' : 'neutral'}>
+              {flags.has(cur.q.questionId) ? '⚑ Đã đánh dấu xem lại' : `${cur.q.points} pt`}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -689,61 +723,153 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
       {isQuestionCluster && clusterEntries.length > 1 ? (
         <>
           {groupImageId && <ExamImage key={groupImageId} mediaId={groupImageId} />}
-          <div data-testid="toeic-question-set" className="flex flex-col gap-4">
-            {clusterEntries.map((entry) => {
-              const qKind = kindOfQuestion(entry.q.typeCode, entry.q.content);
-              const qImg = text(entry.q.content.imageMediaId);
-              const isCurrent = entry.idx === index;
-              return (
-                <div
-                  key={entry.q.questionId}
-                  onClick={() => setIndex(entry.idx)}
-                  className={cn(
-                    'rounded-xl border p-4 transition-colors',
-                    isCurrent ? 'border-primary bg-paper/70' : 'border-line bg-surface',
-                  )}
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-extrabold text-primary">Câu {questionOffset + entry.idx + 1}</span>
-                    <button
-                      type="button"
-                      aria-pressed={flags.has(entry.q.questionId)}
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        setFlags((f) => {
-                          const next = new Set(f);
-                          if (!next.delete(entry.q.questionId)) next.add(entry.q.questionId);
-                          flagStore(view.attemptId).write(next);
-                          return next;
-                        });
-                      }}
-                      className="cursor-pointer rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted hover:text-ink"
-                    >
-                      {flags.has(entry.q.questionId) ? '⚑ Đã đánh dấu' : '⚑ Đánh dấu'}
-                    </button>
-                  </div>
-                  {qImg && qImg !== groupImageId && (
-                    <div className="mb-3">
-                      <ExamImage key={qImg} mediaId={qImg} />
+          {(() => {
+            // One shared option box for runs of matching items with the same list (IELTS List of Headings / features / endings)
+            const matchRuns = new Map<number, { choices: { key: string; text: string }[]; instruction: string; heading: string }>();
+            const shared = new Set<string>();
+            let k = 0;
+            while (k < clusterEntries.length) {
+              const e0 = clusterEntries[k]!;
+              const sig = kindOfQuestion(e0.q.typeCode, e0.q.content) === 'MATCHING' ? JSON.stringify(e0.q.content.choices ?? null) : '';
+              let j = k + 1;
+              while (
+                sig &&
+                j < clusterEntries.length &&
+                kindOfQuestion(clusterEntries[j]!.q.typeCode, clusterEntries[j]!.q.content) === 'MATCHING' &&
+                JSON.stringify(clusterEntries[j]!.q.content.choices ?? null) === sig
+              ) {
+                j++;
+              }
+              if (sig && j - k >= 2) {
+                const choices = optionsOf(e0.q.content.choices);
+                const heading = /HEADINGS/.test(e0.q.typeCode)
+                  ? 'List of Headings'
+                  : /SENTENCE_ENDINGS/.test(e0.q.typeCode)
+                    ? 'List of Sentence Endings'
+                    : /FROM_LIST/.test(e0.q.typeCode)
+                      ? 'Word List'
+                      : 'List of Options';
+                matchRuns.set(clusterEntries[k]!.idx, { choices, instruction: text(e0.q.content.instruction), heading });
+                for (let m = k; m < j; m++) shared.add(clusterEntries[m]!.q.questionId);
+              }
+              k = j;
+            }
+            return (
+              <div data-testid="toeic-question-set" className="flex flex-col gap-4">
+                {clusterEntries.map((entry) => {
+                  const qKind = kindOfQuestion(entry.q.typeCode, entry.q.content);
+                  const qImg = text(entry.q.content.imageMediaId);
+                  const isCurrent = entry.idx === index;
+                  const run = matchRuns.get(entry.idx);
+                  return (
+                    <div key={entry.q.questionId} className="flex flex-col gap-4">
+                      {run && (
+                        <div data-testid="shared-choice-list" className="rounded-xl border border-edge bg-paper p-4">
+                          {run.instruction && <p className="mb-2 font-serif text-base text-ink">{run.instruction}</p>}
+                          <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-primary">{run.heading}</p>
+                          <ul className="flex flex-col gap-1 text-sm text-ink">
+                            {run.choices.map((c) => (
+                              <li key={c.key}>
+                                <span className="mr-1.5 inline-block min-w-7 font-bold">{c.key}</span>
+                                {c.text}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      <div
+                        id={`exam-q-${entry.q.questionId}`}
+                        onClick={() => setIndex(entry.idx)}
+                        className={cn(
+                          'scroll-mt-28 scroll-mb-28 rounded-xl border p-4 transition-colors',
+                          isCurrent ? 'border-primary bg-paper/70' : 'border-line bg-surface',
+                        )}
+                      >
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-extrabold text-primary">Câu {questionOffset + entry.idx + 1}</span>
+                          <button
+                            type="button"
+                            aria-pressed={flags.has(entry.q.questionId)}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              setFlags((f) => {
+                                const next = new Set(f);
+                                if (!next.delete(entry.q.questionId)) next.add(entry.q.questionId);
+                                flagStore(view.attemptId).write(next);
+                                return next;
+                              });
+                            }}
+                            className="cursor-pointer rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted hover:text-ink"
+                          >
+                            {flags.has(entry.q.questionId) ? '⚑ Đã đánh dấu' : '⚑ Đánh dấu'}
+                          </button>
+                        </div>
+                        {qImg && qImg !== groupImageId && (
+                          <div className="mb-3">
+                            <ExamImage key={qImg} mediaId={qImg} />
+                          </div>
+                        )}
+                        <QuestionInput
+                          kind={qKind}
+                          content={entry.q.content}
+                          value={sync.values[entry.q.questionId]}
+                          onChange={(v) => sync.setValue(entry.q.questionId, v)}
+                          number={questionOffset + entry.idx + 1}
+                          sharedChoices={shared.has(entry.q.questionId)}
+                        />
+                      </div>
                     </div>
-                  )}
-                  <QuestionInput
-                    kind={qKind}
-                    content={entry.q.content}
-                    value={sync.values[entry.q.questionId]}
-                    onChange={(v) => sync.setValue(entry.q.questionId, v)}
-                    number={questionOffset + entry.idx + 1}
-                  />
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </>
+      ) : isIelts && kind === 'ESSAY' ? (
+        <div className="grid gap-5 md:grid-cols-2" data-testid="ielts-writing-split-view">
+          <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-edge/50 bg-paper p-4 sm:p-5 md:max-h-[72vh] md:overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs font-extrabold uppercase tracking-wider text-primary">
+              <span>
+                {cur.q.typeCode === 'IELTS_W_GT_TASK1'
+                  ? '✉️ IELTS General Training Writing Task 1 (≥150 words)'
+                  : cur.q.typeCode === 'IELTS_W_AC_TASK1'
+                    ? '📊 IELTS Academic Writing Task 1 (≥150 words)'
+                    : '📝 IELTS Writing Task 2 Essay (≥250 words)'}
+              </span>
+              <span className="text-muted">
+                {cur.q.typeCode === 'IELTS_W_TASK2' ? '~40 phút • Hệ số ×2' : '~20 phút • Hệ số ×1'}
+              </span>
+            </div>
+            <p className="whitespace-pre-line font-serif text-base leading-relaxed text-ink">
+              {text(cur.q.content.prompt)}
+            </p>
+            {imageId && <ExamImage key={imageId} mediaId={imageId} />}
+          </div>
+          <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-4 shadow-xs sm:p-5">
+            <WritingEditor
+              value={typeof sync.values[cur.q.questionId] === 'string' ? (sync.values[cur.q.questionId] as string) : ''}
+              onChange={(v) => sync.setValue(cur.q.questionId, v)}
+              minWords={typeof cur.q.content.minWords === 'number' ? cur.q.content.minWords : undefined}
+            />
+          </div>
+        </div>
       ) : (
         <>
           {imageId && <ExamImage key={imageId} mediaId={imageId} />}
           {kind === 'SPEAKING_RESPONSE' && (
             <QuestionInput kind={kind} content={cur.q.content} value={undefined} onChange={() => undefined} number={index + 1} />
+          )}
+          {isIelts && kind === 'SPEAKING_RESPONSE' && cur.q.typeCode === 'IELTS_S_PART2' && !scratchOpen && (
+            <div>
+              <button
+                type="button"
+                data-testid="btn-open-cuecard-notes"
+                onClick={() => setScratchOpen(true)}
+                className="cursor-pointer rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-extrabold text-primary transition-colors hover:bg-primary/15"
+              >
+                📝 Mở giấy nháp 1 phút (Cue Card Notes)
+              </button>
+            </div>
           )}
           {kind === 'SPEAKING_RESPONSE' ? (
             <SpeakingRecorder
@@ -1070,14 +1196,27 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
         >
           <div className="mx-auto flex max-w-[92rem] flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
             <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto">
-              <div className="max-h-[26rem] overflow-y-auto pr-1">
+              {isIelts ? (
                 <QuestionNavigator
+                  compact
+                  segments={navSegments}
+                  className="min-w-0 flex-1"
                   questions={navQuestions}
                   currentId={cur.q.questionId}
                   onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
                 />
-              </div>
-              <span className="hidden text-xs text-muted xl:inline">{t('keys.help')}</span>
+              ) : (
+                <>
+                  <div className="max-h-[26rem] overflow-y-auto pr-1">
+                    <QuestionNavigator
+                      questions={navQuestions}
+                      currentId={cur.q.questionId}
+                      onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
+                    />
+                  </div>
+                  <span className="hidden text-xs text-muted xl:inline">{t('keys.help')}</span>
+                </>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-1.5 sm:justify-end sm:gap-2">

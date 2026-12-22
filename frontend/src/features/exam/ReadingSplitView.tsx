@@ -124,7 +124,9 @@ export function ReadingSplitView({
                 ? '📖 Academic Passage'
                 : examCode === 'TOEIC'
                   ? '📄 Document Stimulus'
-                  : '📖 Bài đọc học thuật'}
+                  : examCode === 'IELTS'
+                    ? '📖 IELTS Reading Text'
+                    : '📖 Bài đọc học thuật'}
             </span>
             <button
               type="button"

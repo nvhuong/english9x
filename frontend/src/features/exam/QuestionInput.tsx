@@ -14,6 +14,8 @@ export interface QuestionInputProps {
   number: number;
   /** Authentic ETS TOEIC Part 1 & Part 2 blind-audio mode: hides spoken stem/option spoilers until graded or hinted. */
   blindListening?: boolean;
+  /** The option list (and its instruction) is shown once above a set of items sharing it (IELTS List of Headings): hide the per-item copy. */
+  sharedChoices?: boolean;
 }
 
 function matchesKeyword(draft: string, keyword: string): boolean {
@@ -31,7 +33,7 @@ const selectClass = 'min-h-9 rounded-md border border-edge bg-surface px-2 text-
 const inputClass = 'min-h-9 rounded-md border border-edge bg-surface px-2 text-ink';
 
 /** The answer control of one question, for every InteractionKind of the catalog. Controlled; knows nothing about saving. Speaking has its own component. */
-export function QuestionInput({ kind, content, value, onChange, number, blindListening = false }: QuestionInputProps) {
+export function QuestionInput({ kind, content, value, onChange, number, blindListening = false, sharedChoices = false }: QuestionInputProps) {
   const { t } = useTranslation('exam');
   const name = useId();
   const rawStem = text(content.stem);
@@ -195,7 +197,7 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
       };
       return (
         <div className="flex flex-col gap-3">
-          {text(content.instruction) && <p className="font-serif text-lg text-ink">{text(content.instruction)}</p>}
+          {!sharedChoices && text(content.instruction) && <p className="font-serif text-lg text-ink">{text(content.instruction)}</p>}
           <ul className="flex flex-col gap-3">
             {items.map((it, i) => (
               <li key={i} className="flex flex-wrap items-center gap-3">
@@ -210,11 +212,13 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
               </li>
             ))}
           </ul>
-          <ul className="list-none text-sm text-muted">
-            {choices.map((c) => (
-              <li key={c.key}><span className="font-semibold">{c.key}.</span> {c.text}</li>
-            ))}
-          </ul>
+          {!sharedChoices && (
+            <ul className="list-none text-sm text-muted">
+              {choices.map((c) => (
+                <li key={c.key}><span className="font-semibold">{c.key}.</span> {c.text}</li>
+              ))}
+            </ul>
+          )}
         </div>
       );
     }
@@ -268,7 +272,7 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
       };
       return (
         <div className="flex flex-col gap-3">
-          {text(content.instruction) && <p className="font-serif text-lg text-ink">{text(content.instruction)}</p>}
+          {!sharedChoices && text(content.instruction) && <p className="font-serif text-lg text-ink">{text(content.instruction)}</p>}
           <ol className="flex flex-col gap-2">
             {order.map((k, pos) => (
               <li key={k} className="flex items-center gap-2 text-ink">

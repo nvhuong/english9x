@@ -122,7 +122,7 @@ function formatSwitcherLabels(examCode: string): { full: string; mini: string } 
     case 'TOEIC_SW':
       return { full: '🏆 Full Test 19 nhiệm vụ (80 phút)', mini: '⚡ Mini-Test 8 nhiệm vụ (25 phút)' };
     case 'IELTS':
-      return { full: '🏆 Full Test 85 câu CDI (164 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (35 phút)' };
+      return { full: '🏆 Full Test 85 câu CDI (165 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (35–40 phút)' };
     case 'TOEFL':
       return { full: '🏆 Full Test 54 câu (116 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (30 phút)' };
     case 'VSTEP':
@@ -202,17 +202,27 @@ export default function VirtualExamHallPage() {
   const [showMiniTests, setShowMiniTests] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [formatFilter, setFormatFilter] = useState<'ALL' | 'FULL_200' | 'MINI_50'>('ALL');
+  const [variantFilter, setVariantFilter] = useState<'ALL' | 'AC' | 'GT'>('ALL');
   const activeSavedExams = useMemo(() => exams.filter((e) => Boolean(e.activeAttemptId)), [exams]);
   const multiPartExams = useMemo(() => exams.filter((e) => e.sections.length >= 2), [exams]);
   const miniTestsCount = exams.length - multiPartExams.length;
   const hasFullLength = useMemo(() => multiPartExams.some(isFullLengthOfficialExam), [multiPartExams]);
   const hasRapidMini = useMemo(() => multiPartExams.some(isRapidMiniExam), [multiPartExams]);
+  const hasIeltsVariants = useMemo(
+    () =>
+      multiPartExams.some((e) => e.examCode === 'IELTS' && e.variant === 'AC') &&
+      multiPartExams.some((e) => e.examCode === 'IELTS' && e.variant === 'GT'),
+    [multiPartExams],
+  );
   const switcherLabels = useMemo(() => formatSwitcherLabels(selectedExam), [selectedExam]);
 
   // By default show full multi-section official exam simulators (avoid cluttering with 1-section chapter quizzes)
   const officialSimulators = useMemo(() => {
     const base = !showMiniTests && multiPartExams.length > 0 ? multiPartExams : exams;
     const pool = base.filter((e) => {
+      if (variantFilter !== 'ALL' && e.examCode === 'IELTS' && (e.variant ?? '').toUpperCase() !== variantFilter) {
+        return false;
+      }
       if (formatFilter === 'FULL_200') return isFullLengthOfficialExam(e);
       if (formatFilter === 'MINI_50') return isRapidMiniExam(e);
       return true;
@@ -223,10 +233,11 @@ export default function VirtualExamHallPage() {
       (isFullLengthOfficialExam(e) ? 3 : isRapidMiniExam(e) ? 2 : 0) +
       (e.sections.length >= 2 ? 1 : 0);
     return [...pool].sort((a, b) => score(b) - score(a));
-  }, [exams, multiPartExams, showMiniTests, formatFilter]);
+  }, [exams, multiPartExams, showMiniTests, formatFilter, variantFilter]);
 
   const setExamFilter = (code: string) => {
     setFormatFilter('ALL');
+    setVariantFilter('ALL');
     const next = new URLSearchParams(params);
     if (!code) next.delete('exam');
     else next.set('exam', code);
@@ -345,6 +356,36 @@ export default function VirtualExamHallPage() {
                 )}
               >
                 {f.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* IELTS Academic (AC) vs General Training (GT) Track Switcher */}
+        {(selectedExam === 'IELTS' || (selectedExam === '' && hasIeltsVariants)) && hasIeltsVariants && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5" data-testid="ielts-variant-switcher">
+            <span className="mr-1 text-xs font-bold text-muted">Hệ đào tạo IELTS:</span>
+            {(
+              [
+                { id: 'ALL', label: '🌐 Tất cả (Academic & General)' },
+                { id: 'AC', label: '🎓 IELTS Academic (AC — Du học & Đại học)' },
+                { id: 'GT', label: '🌏 IELTS General Training (GT — Định cư & Làm việc)' },
+              ] as const
+            ).map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                data-testid={`ielts-variant-${v.id}`}
+                aria-pressed={variantFilter === v.id}
+                onClick={() => setVariantFilter(v.id)}
+                className={cn(
+                  'cursor-pointer rounded-xl border px-3 py-1 text-xs font-extrabold transition-colors',
+                  variantFilter === v.id
+                    ? 'border-primary bg-primary text-on-primary shadow-2xs'
+                    : 'border-line bg-surface text-ink hover:border-primary/40 hover:bg-sunken',
+                )}
+              >
+                {v.label}
               </button>
             ))}
           </div>
@@ -488,7 +529,13 @@ export default function VirtualExamHallPage() {
                           <Badge tone="warning">⚡ Mini-Test {totalMinutes} phút ({exam.totalQuestions} câu)</Badge>
                         )}
                         {exam.entitled && <Badge tone="mint">✓ Đã mở khoá</Badge>}
-                        {exam.variant && <Badge tone="neutral">{exam.variant}</Badge>}
+                        {exam.variant === 'AC' ? (
+                          <Badge tone="violet">🎓 Academic (AC)</Badge>
+                        ) : exam.variant === 'GT' ? (
+                          <Badge tone="sky">🌏 General Training (GT)</Badge>
+                        ) : (
+                          exam.variant && <Badge tone="neutral">{exam.variant}</Badge>
+                        )}
                       </div>
                       <span className="text-xs font-bold text-muted">{exam.totalQuestions} câu/nhiệm vụ</span>
                     </div>

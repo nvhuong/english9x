@@ -16,7 +16,7 @@ WHERE email LIKE '%@e2e.english9x.test'
 
 CREATE TEMP TABLE _e2e_courses ON COMMIT DROP AS
 SELECT id FROM courses
-WHERE (owner_org_id IS NULL AND code NOT IN ('TOE650', 'TOE850', 'TOESW1', 'IEL600', 'IEL700', 'TFL100', 'VSTB20', 'APT160'))
+WHERE (owner_org_id IS NULL AND code NOT IN ('TOE650', 'TOE850', 'TOESW1', 'IEL600', 'IEL700', 'IELGT7', 'TFL100', 'VSTB20', 'APT160'))
    OR EXISTS (
         SELECT 1 FROM course_versions cv
         WHERE cv.course_id = courses.id

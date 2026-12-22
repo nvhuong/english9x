@@ -50,7 +50,7 @@ function preloadMedia() {
       }
     }
   }
-  // Restore persisted runtime uploads (Speaking recordings, imported packs, CMS media)
+  // Restore persisted runtime uploads (Speaking recordings, imported packs, CMS media), never overriding built-in scripts/media assets
   if (fs.existsSync(DATA_DIR)) {
     for (const bName of fs.readdirSync(DATA_DIR)) {
       const bDir = path.join(DATA_DIR, bName);
@@ -61,6 +61,7 @@ function preloadMedia() {
         if (!fs.existsSync(`${base}.bin`)) continue;
         try {
           const meta = JSON.parse(fs.readFileSync(path.join(bDir, f), 'utf8'));
+          if (buckets.get(bName)?.has(meta.key)) continue;
           putObject(bName, meta.key, fs.readFileSync(`${base}.bin`), meta.type || 'application/octet-stream', false);
           count++;
         } catch {
@@ -200,4 +201,6 @@ const server = http.createServer((req, res) => {
 });
 
 const port = Number(process.env.PORT ?? 9000);
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
 server.listen(port, '127.0.0.1', () => console.log(`local-s3 listening on 127.0.0.1:${port} (loaded ${seededCount} media objects)`));

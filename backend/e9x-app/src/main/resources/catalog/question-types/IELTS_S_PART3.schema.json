@@ -24,6 +24,18 @@
           "maxLength": 500,
           "pattern": "\\S"
         }
+      },
+      "speakSeconds": {
+        "title": "Speaking time (seconds)",
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 900
+      },
+      "prepareSeconds": {
+        "title": "Preparation time (seconds)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 300
       }
     },
     "required": [

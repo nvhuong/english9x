@@ -64,40 +64,53 @@ const TOOLKITS: Record<string, ExamToolkitConfig> = {
     ],
   },
   IELTS: {
-    badgeText: '🎓 Trạm luyện chuyên biệt IELTS™ Academic CDI (Band 0.0–9.0)',
-    subtitle: 'Luyện sát chuẩn phần mềm thi máy Inspera CDI: Điền từ không quá N chữ, Map Labelling, T/F/NG, Matching Headings & Writing Task 1–2',
-    buttonLabel: 'Sổ tay Paraphrase & Bẫy IELTS Band 8.0+',
-    allLabel: 'Tất cả dạng bài IELTS',
+    badgeText: '🎓 Trạm luyện chuyên biệt IELTS™ Academic & General Training CDI (Band 0.0–9.0)',
+    subtitle: 'Đủ 27 dạng bài chuẩn phần mềm Inspera CDI cho cả Academic (Du học) & General Training (Định cư) kèm Máy tính quy đổi Band chính thức',
+    buttonLabel: 'Sổ tay Chiến thuật & Bẫy IELTS Band 8.0+',
+    allLabel: 'Tất cả 27 dạng bài IELTS',
     quickOptions: [
       { id: 'IL1', label: 'Listening • Điền Form/Note', typeCode: 'IELTS_L_FORM_NOTE_TABLE_FLOW_CHART_SUMMARY_COMPLETION', skill: 'LISTENING', tip: 'Kiểm tra kỹ giới hạn từ (ONE WORD AND/OR A NUMBER) và lỗi chính tả số ít/số nhiều (-s) trước khi chuyển phần!' },
-      { id: 'IL2', label: 'Listening • Dán nhãn Bản đồ', typeCode: 'IELTS_L_PLAN_MAP_DIAGRAM_LABELLING', skill: 'LISTENING', tip: 'Đặt ngón tay vào điểm xuất phát ("You are here / Main Entrance") và bám sát la bàn North–South–East–West.' },
-      { id: 'IL3', label: 'Listening • Ghép nối Part 3', typeCode: 'IELTS_L_MATCHING', skill: 'LISTENING', tip: 'Gạch chân quan điểm cuối cùng sau chữ "Actually / Come to think of it" — ý kiến đầu tiên thường bị bác bỏ.' },
+      { id: 'IL2', label: 'Listening • Dán nhãn Bản đồ A–H', typeCode: 'IELTS_L_PLAN_MAP_DIAGRAM_LABELLING', skill: 'LISTENING', tip: 'Đặt con trỏ vào điểm xuất phát ("You are here / Main Gate") và bám sát la bàn North–South–East–West, tuyệt đối không nhầm trái/phải với Tây/Đông.' },
+      { id: 'IL3', label: 'Listening • Ghép nối Part 3', typeCode: 'IELTS_L_MATCHING', skill: 'LISTENING', tip: 'Chốt quan điểm cuối cùng sau chữ "Actually / On reflection / Let’s stick with" — ý kiến đầu tiên của sinh viên thường bị giáo sư phản biện.' },
       { id: 'IR1', label: 'Reading • True / False / NG', typeCode: 'IELTS_R_IDENTIFYING_INFORMATION', skill: 'READING', tip: 'FALSE = bài đọc phủ định/trái ngược trực tiếp; NOT GIVEN = bài đọc không hề đề cập mối quan hệ hoặc phép so sánh đó!' },
       { id: 'IR2', label: 'Reading • Yes / No / NG', typeCode: 'IELTS_R_IDENTIFYING_WRITERS_VIEWS', skill: 'READING', tip: 'Chú ý các từ chỉ mức độ tuyệt đối (exclusively, inevitably, all, solely) — thường dẫn tới đáp án NO hoặc NOT GIVEN.' },
       { id: 'IR3', label: 'Reading • Matching Headings', typeCode: 'IELTS_R_MATCHING_HEADINGS', skill: 'READING', tip: 'Đọc câu chủ đề + câu kết đoạn để nắm ý bao quát; đừng chọn Heading chỉ vì lặp lại 1 ví dụ nhỏ giữa đoạn.' },
-      { id: 'IW1', label: 'Writing • Task 1 Biểu đồ (150w)', typeCode: 'IELTS_W_AC_TASK1', skill: 'WRITING', tip: 'Bắt buộc có đoạn Overview nêu 2 xu hướng nổi bật nhất (KHÔNG chèn số liệu chi tiết vào Overview) để qua mốc TA 7.0+.' },
+      { id: 'IR4', label: 'Reading • Ghép Thông tin / Kết câu', typeCode: 'IELTS_R_MATCHING_INFORMATION', skill: 'READING', tip: 'Quét tìm từ khoá chìm (số liệu, năm tháng, tên nhà khoa học, chi phí hoàn vốn) trước vì dạng này không đi theo thứ tự đoạn văn!' },
+      { id: 'IR5', label: 'Reading • Dán nhãn Sơ đồ kỹ thuật', typeCode: 'IELTS_R_DIAGRAM_LABEL_COMPLETION', skill: 'READING', tip: 'Bám theo mũi tên dòng chảy trên hình vẽ (Inlet → Filter → Chamber → Pump) để khoanh vùng đúng 1–2 đoạn văn mô tả cấu tạo.' },
+      { id: 'IW1', label: 'Writing AC • Task 1 Biểu đồ (150w)', typeCode: 'IELTS_W_AC_TASK1', skill: 'WRITING', tip: 'Bắt buộc có đoạn Overview nêu 2 xu hướng nổi bật nhất (KHÔNG chèn số liệu lẻ vào Overview) để qua mốc TA 7.0+.' },
+      { id: 'IW_GT1', label: 'Writing GT • Task 1 Viết thư (150w)', typeCode: 'IELTS_W_GT_TASK1', skill: 'WRITING', tip: 'Xác định ngay văn phong Formal (Dear Sir or Madam → Yours faithfully), Semi-formal (Dear Mr. Park → Yours sincerely) hay Informal (Hi Jamie,) và trả lời trọn vẹn cả 3 gạch đầu dòng!' },
       { id: 'IW2', label: 'Writing • Task 2 Essay (250w)', typeCode: 'IELTS_W_TASK2', skill: 'WRITING', tip: 'Task 2 chiếm hệ số gấp đôi Task 1! Dành trọn 40 phút và trả lời cân bằng cả hai vế của đề bài.' },
-      { id: 'IS2', label: 'Speaking • Part 2 Cue Card (2p)', typeCode: 'IELTS_S_PART2', skill: 'SPEAKING', tip: '1 phút nháp từ khoá theo trục Past → Present → Future để nói liên tục trọn 2 phút không bị hụt ý.' },
+      { id: 'IS2', label: 'Speaking • Part 1–2–3 Full', typeCode: 'IELTS_S_PART2', skill: 'SPEAKING', tip: 'Part 1 trả lời 2–3 câu tự nhiên; Part 2 nháp 1 phút theo trục Past → Present → Future để nói đủ 2 phút; Part 3 mở rộng góc nhìn xã hội + câu điều kiện giả định.' },
     ],
     handbook: [
       {
         id: 'ielts-traps',
-        title: '1. Bẫy kinh điển Reading & Listening',
+        title: '1. Bẫy kinh điển Reading & Listening CDI',
         items: [
           { term: 'FALSE vs NOT GIVEN', badge: 'Reading Trap', meaning: 'Bài: "Most participants preferred X" vs Câu hỏi: "All participants preferred X" → FALSE (mâu thuẫn định lượng)', tip: 'Nếu câu hỏi tự thêm phép so sánh hơn nhất ("the most effective") không có trong bài → NOT GIVEN!' },
-          { term: 'Self-Correction trong Listening', badge: 'Part 1 • Part 3', meaning: '"Shall we book the 14th? — Oh wait, that’s a Sunday, let’s make it the 15th."', tip: 'Đừng vội gõ xong bỏ tai nghe; luôn chờ hết câu xem người nói có tự sửa thông tin không.' },
+          { term: 'Self-Correction trong Listening', badge: 'Part 1 • Part 3', meaning: '"Shall we book the 14th? — Oh wait, that’s fully booked, let’s make it the 21st."', tip: 'Đừng vội gõ xong bỏ qua; luôn nghe trọn câu xem người nói có tự đính chính số điện thoại, mã bưu chính hoặc ngày tháng không.' },
           { term: 'Từ vựng Paraphrase học thuật', badge: 'Band 7.5+', meaning: 'deteriorate = worsen | mitigate = alleviate | ubiquitous = widespread | viable = feasible', tip: 'Đáp án đúng trong IELTS Reading hầu như không bao giờ bê nguyên cụm từ gốc mà dùng từ đồng nghĩa.' },
-          { term: 'Chính tả & Số nhiều (-s)', badge: 'Mất điểm đáng tiếc', meaning: 'accommodation (2 chữ c, 2 chữ m), environment, government, colleague', tip: 'Sau mạo từ "a/an" luôn là danh từ số ít; không có mạo từ với danh từ đếm được → kiểm tra ngay dạng số nhiều!' },
+          { term: 'Chính tả & Số nhiều (-s)', badge: 'Mất điểm đáng tiếc', meaning: 'accommodation (2 chữ c, 2 chữ m), environment, maintenance, questionnaire', tip: 'Sau mạo từ "a/an" luôn là danh từ số ít; không có mạo từ với danh từ đếm được → kiểm tra ngay dạng số nhiều!' },
         ],
       },
       {
         id: 'ielts-writing',
-        title: '2. Động từ Xu hướng & Khung Band 8.0',
+        title: '2. Writing Academic (Biểu đồ) & General (Thư)',
         items: [
-          { term: 'Động từ mô tả tăng/giảm Task 1', badge: 'Task 1 Data', meaning: 'surged / climbed steadily / plateaued at / experienced a twofold increase / dipped slightly', tip: 'Kết hợp cấu trúc "There was a marked upward trend in..." và "X witnessed a sharp rise to..." để đa dạng ngữ pháp.' },
-          { term: 'Khung Overview Task 1 chuẩn giám khảo', badge: 'TA Band 8.0', meaning: 'Overall, it is evident that [Trend A], whereas [Category B] recorded the highest figures throughout the period.', tip: 'Thiếu Overview bị giới hạn trần điểm Task Achievement ở Band 5.0 dù viết hay đến đâu!' },
+          { term: 'Khung Overview Academic Task 1', badge: 'TA Band 8.0', meaning: 'Overall, it is evident that [Trend A], whereas [Category B] recorded the highest figures throughout the period.', tip: 'Thiếu Overview bị giới hạn trần điểm Task Achievement ở Band 5.0 dù ngữ pháp hay đến đâu!' },
+          { term: '3 Cấp Văn Phong Thư General Task 1', badge: 'GT Letter Tone', meaning: 'Formal: "Dear Sir or Madam, ... Yours faithfully," | Semi-formal: "Dear Ms. Lin, ... Yours sincerely," | Informal: "Hi Sam, ... Warm wishes,"', tip: 'Thư Formal tuyệt đối KHÔNG viết tắt (I’m, can’t); tách mỗi gạch đầu dòng đề bài thành 1 đoạn ngắn rõ ràng.' },
+          { term: 'Công thức Trọng số Writing', badge: '(T1 + 2×T2) / 3', meaning: 'Task 1 (20 phút • ≥150 từ • hệ số 1) + Task 2 (40 phút • ≥250 từ • hệ số 2)', tip: 'VD: Task 1 đạt 6.5 và Task 2 đạt 7.5 → (6.5 + 15.0) / 3 = 7.16 → đạt Band 7.0 Writing!' },
           { term: 'Liên từ lập luận Task 2 tự nhiên', badge: 'CC Band 8.0', meaning: 'Granted, proponents of X argue that... However, this perspective overlooks the fact that...', tip: 'Tránh lạm dụng máy móc "Firstly, Secondly, Moreover" đầu mọi câu; hãy dùng đại từ quy chiếu "This shift / Such measures".' },
-          { term: 'Mở rộng câu trả lời Speaking Part 3', badge: 'FC + GRA', meaning: 'Point → Reason → Real-world Example → Hypothetical Contrast ("If governments failed to..., we would...")', tip: 'Chêm 1 câu điều kiện loại 2 ở Part 3 tự động nâng điểm Grammatical Range & Accuracy.' },
+        ],
+      },
+      {
+        id: 'ielts-speaking-bands',
+        title: '3. Speaking Part 1–3 & Bảng Band AC vs GT',
+        items: [
+          { term: 'Khác biệt chấm Reading AC vs GT', badge: '30/40 câu đúng', meaning: '30/40 câu đúng ở Academic Reading = Band 7.0, nhưng ở General Training Reading = Band 6.0 (cần 34–35/40 để đạt 7.0 GT)!', tip: 'Đề GT Reading dễ đọc hơn ở Section 1–2 nên thang quy đổi khắt khe hơn — bấm nút "🧮 Máy tính Band IELTS" để tra trực tiếp.' },
+          { term: 'Quy tắc làm tròn Overall Band', badge: '.25 → .5 • .75 → 1.0', meaning: 'Trung bình 4 kỹ năng đạt 6.25 → làm tròn LÊN 6.5! Đạt 6.75 → làm tròn LÊN 7.0! (6.125 → 6.0; 6.625 → 6.5)', tip: 'Chỉ cần nâng thêm 0.5 ở Listening hoặc Reading để kéo trung bình từ 6.625 lên 6.75 là chạm ngay Overall 7.0!' },
+          { term: 'Chiến thuật 1 phút nháp Part 2', badge: '2 phút liên tục', meaning: 'Chia giấy nháp thành 4 góc: Background (When/Where) → Action Details → Turning Point/Feeling → Future Takeaway', tip: 'Nói đến giây 105 vẫn còn ý nhờ góc Future Takeaway ("Looking back, if I had the chance to...").' },
+          { term: 'Mở rộng câu trả lời Speaking Part 3', badge: 'FC + GRA 8.0', meaning: 'Direct Claim → Societal Cause → Concrete Example → Hypothetical Contrast ("Were governments to neglect..., cities would...")', tip: 'Tuyệt đối không trả lời về cá nhân mình ở Part 3 ("I like..."); hãy mở rộng chủ ngữ sang "young professionals / urban households".' },
         ],
       },
     ],
@@ -222,6 +235,36 @@ const TOOLKITS: Record<string, ExamToolkitConfig> = {
   },
 };
 
+// Official Cambridge 40-question Raw → Band conversion tables (Listening, Academic Reading, General Training Reading)
+const IELTS_LISTENING_BANDS = [
+  0, 1, 2, 2, 2.5, 2.5, 3, 3, 3.5, 3.5, 4, 4, 4, 4.5, 4.5, 4.5, 5, 5, 5.5, 5.5, 5.5, 5.5, 5.5, 6, 6, 6, 6.5, 6.5, 6.5,
+  6.5, 7, 7, 7.5, 7.5, 7.5, 8, 8, 8.5, 8.5, 9, 9,
+] as const;
+
+const IELTS_READING_AC_BANDS = [
+  0, 1, 2, 2, 2.5, 2.5, 3, 3, 3.5, 3.5, 4, 4, 4, 4.5, 4.5, 5, 5, 5, 5, 5.5, 5.5, 5.5, 5.5, 6, 6, 6, 6, 6.5, 6.5, 6.5, 7,
+  7, 7, 7.5, 7.5, 8, 8, 8.5, 8.5, 9, 9,
+] as const;
+
+const IELTS_READING_GT_BANDS = [
+  0, 1, 1.5, 1.5, 2, 2, 2.5, 2.5, 2.5, 3, 3, 3, 3.5, 3.5, 3.5, 4, 4, 4, 4, 4.5, 4.5, 4.5, 4.5, 5, 5, 5, 5, 5.5, 5.5,
+  5.5, 6, 6, 6.5, 6.5, 7, 7, 7.5, 8, 8, 8.5, 9,
+] as const;
+
+const BAND_STEPS = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0] as const;
+
+function roundIeltsOverall(l: number, r: number, w: number, s: number): number {
+  const avg = (l + r + w + s) / 4;
+  const whole = Math.floor(avg);
+  const frac = avg - whole;
+  if (frac < 0.25) return whole;
+  return frac < 0.75 ? whole + 0.5 : whole + 1;
+}
+
+function roundIeltsWriting(t1: number, t2: number): number {
+  return Math.floor((Math.round(t1 * 2) + 2 * Math.round(t2 * 2)) / 3) / 2;
+}
+
 export function ExamStudyToolkit({
   examCode,
   activeTypeCode,
@@ -233,12 +276,27 @@ export function ExamStudyToolkit({
 }) {
   const cfg = TOOLKITS[examCode];
   const [handbookOpen, setHandbookOpen] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [calcVariant, setCalcVariant] = useState<'AC' | 'GT'>('AC');
+  const [rawL, setRawL] = useState(30);
+  const [rawR, setRawR] = useState(30);
+  const [bandWT1, setBandWT1] = useState(6.5);
+  const [bandWT2, setBandWT2] = useState(7.0);
+  const [bandS, setBandS] = useState(6.5);
   const [activeModuleId, setActiveModuleId] = useState<string>('');
 
   if (!cfg) return null;
 
   const activeOpt = cfg.quickOptions.find((o) => o.typeCode === activeTypeCode);
   const activeMod = cfg.handbook.find((m) => m.id === activeModuleId) ?? cfg.handbook[0]!;
+  const bandL = IELTS_LISTENING_BANDS[Math.max(0, Math.min(40, rawL))] ?? 0;
+  const bandR =
+    (calcVariant === 'AC' ? IELTS_READING_AC_BANDS : IELTS_READING_GT_BANDS)[Math.max(0, Math.min(40, rawR))] ?? 0;
+  const bandW = roundIeltsWriting(bandWT1, bandWT2);
+  const overallBand = roundIeltsOverall(bandL, bandR, bandW, bandS);
+  const rawMean = (bandL + bandR + bandW + bandS) / 4;
+  const cefrTag =
+    overallBand >= 8.5 ? 'CEFR C2' : overallBand >= 7.0 ? 'CEFR C1' : overallBand >= 5.5 ? 'CEFR B2' : 'CEFR B1';
 
   return (
     <section
@@ -251,20 +309,38 @@ export function ExamStudyToolkit({
           <Badge tone="info">{cfg.badgeText}</Badge>
           <span className="text-xs font-semibold text-muted">{cfg.subtitle}</span>
         </div>
-        <button
-          type="button"
-          data-testid="exam-toolkit-handbook-btn"
-          aria-expanded={handbookOpen}
-          onClick={() => setHandbookOpen((v) => !v)}
-          className={cn(
-            'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
-            handbookOpen
-              ? 'border-primary bg-primary text-on-primary shadow-xs'
-              : 'border-line bg-sunken text-ink hover:border-primary/50',
+        <div className="flex flex-wrap items-center gap-1.5">
+          {examCode === 'IELTS' && (
+            <button
+              type="button"
+              data-testid="ielts-band-calculator-btn"
+              aria-expanded={calcOpen}
+              onClick={() => setCalcOpen((v) => !v)}
+              className={cn(
+                'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+                calcOpen
+                  ? 'border-primary bg-primary text-on-primary shadow-xs'
+                  : 'border-line bg-surface text-ink hover:border-primary/50 hover:bg-sunken',
+              )}
+            >
+              {calcOpen ? '🧮 Đóng Máy tính Band IELTS ▴' : '🧮 Máy tính Band IELTS (AC / GT) ▾'}
+            </button>
           )}
-        >
-          {handbookOpen ? `📖 Đóng ${cfg.buttonLabel} ▴` : `📖 Mở ${cfg.buttonLabel} ▾`}
-        </button>
+          <button
+            type="button"
+            data-testid="exam-toolkit-handbook-btn"
+            aria-expanded={handbookOpen}
+            onClick={() => setHandbookOpen((v) => !v)}
+            className={cn(
+              'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+              handbookOpen
+                ? 'border-primary bg-primary text-on-primary shadow-xs'
+                : 'border-line bg-sunken text-ink hover:border-primary/50',
+            )}
+          >
+            {handbookOpen ? `📖 Đóng ${cfg.buttonLabel} ▴` : `📖 Mở ${cfg.buttonLabel} ▾`}
+          </button>
+        </div>
       </div>
 
       {/* Quick-Jump Task/Part Bar */}
@@ -311,6 +387,175 @@ export function ExamStudyToolkit({
         <p className="rounded-xl border border-line bg-sunken/80 px-3.5 py-2 text-xs font-medium text-ink">
           <strong className="text-primary">💡 Chiến thuật {activeOpt.label}:</strong> {activeOpt.tip}
         </p>
+      )}
+
+      {examCode === 'IELTS' && calcOpen && (
+        <div
+          data-testid="ielts-band-calculator-panel"
+          className="flex flex-col gap-3.5 rounded-2xl border border-primary/35 bg-paper p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-sans text-sm font-black text-ink">
+                🧮 Máy tính Quy đổi Band IELTS Chính Thức (IDP / British Council / Cambridge)
+              </p>
+              <p className="text-xs text-muted">
+                Tự động tra bảng 40 câu Listening &amp; Reading theo từng hệ Academic / General Training và làm tròn chuẩn .25 → .5, .75 → 1.0
+              </p>
+            </div>
+            <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
+              {(
+                [
+                  { id: 'AC', label: '🎓 Academic (AC)' },
+                  { id: 'GT', label: '🌏 General Training (GT)' },
+                ] as const
+              ).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  data-testid={`calc-variant-${v.id}`}
+                  aria-pressed={calcVariant === v.id}
+                  onClick={() => setCalcVariant(v.id)}
+                  className={cn(
+                    'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors',
+                    calcVariant === v.id ? 'bg-primary text-on-primary' : 'text-ink hover:bg-sunken',
+                  )}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3 text-xs">
+              <div className="flex items-center justify-between font-bold text-ink">
+                <label htmlFor="ielts-calc-l">🎧 Listening ({rawL}/40)</label>
+                <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">
+                  {bandL.toFixed(1)}
+                </span>
+              </div>
+              <input
+                id="ielts-calc-l"
+                type="range"
+                min={0}
+                max={40}
+                value={rawL}
+                onChange={(e) => setRawL(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+              <span className="text-[11px] text-muted">Chung cho cả AC &amp; GT (30/40 = 7.0 • 35/40 = 8.0)</span>
+            </div>
+
+            <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3 text-xs">
+              <div className="flex items-center justify-between font-bold text-ink">
+                <label htmlFor="ielts-calc-r">
+                  📖 Reading {calcVariant} ({rawR}/40)
+                </label>
+                <span
+                  data-testid="calc-reading-band"
+                  className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary"
+                >
+                  {bandR.toFixed(1)}
+                </span>
+              </div>
+              <input
+                id="ielts-calc-r"
+                type="range"
+                min={0}
+                max={40}
+                value={rawR}
+                onChange={(e) => setRawR(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+              <span className="text-[11px] text-muted">
+                {calcVariant === 'AC'
+                  ? 'Bảng Academic: 23→6.0 • 30→7.0 • 35→8.0'
+                  : 'Bảng General: 30→6.0 • 34→7.0 • 37→8.0'}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3 text-xs">
+              <div className="flex items-center justify-between font-bold text-ink">
+                <span>✍️ Writing (T1 + 2×T2)/3</span>
+                <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">
+                  {bandW.toFixed(1)}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <label className="flex flex-col gap-0.5 text-[11px] font-semibold text-muted">
+                  <span>{calcVariant === 'AC' ? 'Task 1 (Chart)' : 'Task 1 (Letter)'}</span>
+                  <select
+                    aria-label="Band Writing Task 1"
+                    value={bandWT1}
+                    onChange={(e) => setBandWT1(Number(e.target.value))}
+                    className="rounded-md border border-edge bg-paper px-1.5 py-1 font-mono text-xs font-bold text-ink"
+                  >
+                    {BAND_STEPS.map((b) => (
+                      <option key={b} value={b}>
+                        {b.toFixed(1)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-0.5 text-[11px] font-semibold text-muted">
+                  <span>Task 2 (Essay ×2)</span>
+                  <select
+                    aria-label="Band Writing Task 2"
+                    value={bandWT2}
+                    onChange={(e) => setBandWT2(Number(e.target.value))}
+                    className="rounded-md border border-edge bg-paper px-1.5 py-1 font-mono text-xs font-bold text-ink"
+                  >
+                    {BAND_STEPS.map((b) => (
+                      <option key={b} value={b}>
+                        {b.toFixed(1)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3 text-xs">
+              <div className="flex items-center justify-between font-bold text-ink">
+                <label htmlFor="ielts-calc-s">🎙️ Speaking (3 Parts)</label>
+                <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">
+                  {bandS.toFixed(1)}
+                </span>
+              </div>
+              <select
+                id="ielts-calc-s"
+                value={bandS}
+                onChange={(e) => setBandS(Number(e.target.value))}
+                className="rounded-md border border-edge bg-paper px-2 py-1 font-mono text-xs font-bold text-ink"
+              >
+                {BAND_STEPS.map((b) => (
+                  <option key={b} value={b}>
+                    Band {b.toFixed(1)}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[11px] text-muted">Trung bình FC • LR • GRA • Pronunciation</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-surface px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-ink">Kết quả dự báo Overall ({calcVariant}):</span>
+              <span
+                data-testid="calc-overall-band"
+                className="rounded-lg bg-primary px-2.5 py-0.5 font-mono text-base font-black text-on-primary"
+              >
+                Overall {overallBand.toFixed(1)}
+              </span>
+              <Badge tone="mint">{cefrTag}</Badge>
+            </div>
+            <span className="font-mono text-muted">
+              Trung bình cộng: ({bandL.toFixed(1)} + {bandR.toFixed(1)} + {bandW.toFixed(1)} + {bandS.toFixed(1)}) / 4 ={' '}
+              <strong className="text-ink">{rawMean.toFixed(3)}</strong> → <strong className="text-primary">{overallBand.toFixed(1)}</strong>
+            </span>
+          </div>
+        </div>
       )}
 
       {handbookOpen && (
