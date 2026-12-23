@@ -16,6 +16,10 @@ export interface QuestionInputProps {
   blindListening?: boolean;
   /** The option list (and its instruction) is shown once above a set of items sharing it (IELTS List of Headings): hide the per-item copy. */
   sharedChoices?: boolean;
+  /** Authentic ETS TOEFL Integrated Speaking & Writing lock: hides spoken lecture/dialogue summary when audio is present in Strict Mode. */
+  hideListeningSpoilers?: boolean;
+  /** When true (Practice Mode with audio), collapses spoken lecture/dialogue summary inside a study-aid disclosure instead of printing raw spoilers. */
+  collapseListeningSpoilers?: boolean;
 }
 
 function matchesKeyword(draft: string, keyword: string): boolean {
@@ -33,7 +37,17 @@ const selectClass = 'min-h-9 rounded-md border border-edge bg-surface px-2 text-
 const inputClass = 'min-h-9 rounded-md border border-edge bg-surface px-2 text-ink';
 
 /** The answer control of one question, for every InteractionKind of the catalog. Controlled; knows nothing about saving. Speaking has its own component. */
-export function QuestionInput({ kind, content, value, onChange, number, blindListening = false, sharedChoices = false }: QuestionInputProps) {
+export function QuestionInput({
+  kind,
+  content,
+  value,
+  onChange,
+  number,
+  blindListening = false,
+  sharedChoices = false,
+  hideListeningSpoilers = false,
+  collapseListeningSpoilers = false,
+}: QuestionInputProps) {
   const { t } = useTranslation('exam');
   const name = useId();
   const rawStem = text(content.stem);
@@ -348,20 +362,29 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
               {inboxStimulus}
             </div>
           )}
-          {(readingPassage || lecturePoints) && (
-            <div className="grid gap-3 md:grid-cols-2">
+          {(readingPassage || (!hideListeningSpoilers && lecturePoints)) && (
+            <div className={cn('grid gap-3', readingPassage && !hideListeningSpoilers && lecturePoints && 'md:grid-cols-2')}>
               {readingPassage && (
                 <div className="whitespace-pre-line rounded-2xl border border-line bg-paper p-3.5 text-sm leading-relaxed text-ink">
                   <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-primary">Reading Excerpt</p>
                   {readingPassage}
                 </div>
               )}
-              {lecturePoints && (
-                <div className="whitespace-pre-line rounded-2xl border border-line bg-sky-bg p-3.5 text-sm leading-relaxed text-ink">
-                  <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-sky">Lecture Counter-Points</p>
-                  {lecturePoints}
-                </div>
-              )}
+              {!hideListeningSpoilers &&
+                lecturePoints &&
+                (collapseListeningSpoilers ? (
+                  <details className="rounded-2xl border border-line bg-sky-bg p-3.5 text-sm leading-relaxed text-ink">
+                    <summary className="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-sky">
+                      🎧 Mở gợi ý luận điểm bài nghe (Chế độ Luyện đề)
+                    </summary>
+                    <p className="mt-2 whitespace-pre-line">{lecturePoints}</p>
+                  </details>
+                ) : (
+                  <div className="whitespace-pre-line rounded-2xl border border-line bg-sky-bg p-3.5 text-sm leading-relaxed text-ink">
+                    <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-sky">Lecture Counter-Points</p>
+                    {lecturePoints}
+                  </div>
+                ))}
             </div>
           )}
           {professorPrompt && (
@@ -388,8 +411,11 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
       const qs = stringsOf(content.questions);
       const readingText = text(content.readingText);
       const referenceSchedule = text(content.referenceSchedule);
-      const integratedLeft = text(content.campusAnnouncement) || text(content.academicDefinition) || text(content.lectureOutline);
-      const integratedRight = text(content.dialogueSummary) || text(content.lectureExample);
+      const readingSide = text(content.campusAnnouncement) || text(content.academicDefinition);
+      const listeningOutline = text(content.lectureOutline);
+      const integratedLeft = readingSide || (!hideListeningSpoilers ? listeningOutline : '');
+      const rawIntegratedRight = text(content.dialogueSummary) || text(content.lectureExample);
+      const integratedRight = hideListeningSpoilers ? '' : rawIntegratedRight;
       const prepSec = typeof content.prepareSeconds === 'number' ? content.prepareSeconds : undefined;
       const speakSec = typeof content.speakSeconds === 'number' ? content.speakSeconds : undefined;
       return (
@@ -411,18 +437,39 @@ export function QuestionInput({ kind, content, value, onChange, number, blindLis
               {referenceSchedule}
             </div>
           )}
-          {(integratedLeft || integratedRight) && (
-            <div className="grid gap-3 md:grid-cols-2">
-              {integratedLeft && (
-                <div className="whitespace-pre-line rounded-2xl border border-line bg-paper p-3.5 text-sm leading-relaxed text-ink">
-                  {integratedLeft}
+          {(integratedLeft || integratedRight || (hideListeningSpoilers && listeningOutline)) && (
+            <div className={cn('grid gap-3', integratedLeft && integratedRight && 'md:grid-cols-2')}>
+              {integratedLeft &&
+                (collapseListeningSpoilers && !readingSide && listeningOutline ? (
+                  <details className="rounded-2xl border border-line bg-paper p-3.5 text-sm leading-relaxed text-ink">
+                    <summary className="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-primary">
+                      🎧 Mở dàn ý bài giảng (Chế độ Luyện đề)
+                    </summary>
+                    <p className="mt-2 whitespace-pre-line">{integratedLeft}</p>
+                  </details>
+                ) : (
+                  <div className="whitespace-pre-line rounded-2xl border border-line bg-paper p-3.5 text-sm leading-relaxed text-ink">
+                    {integratedLeft}
+                  </div>
+                ))}
+              {hideListeningSpoilers && !readingSide && listeningOutline && (
+                <div className="rounded-2xl border border-info/30 bg-info-bg px-4 py-3 text-xs font-bold text-info">
+                  🎧 ETS® TOEFL iBT® Task 4 — Hãy lắng nghe bài giảng học thuật ở trình phát phía trên và tốc ký vào &ldquo;Bảng nháp&rdquo; trước khi hết giờ chuẩn bị.
                 </div>
               )}
-              {integratedRight && (
-                <div className="whitespace-pre-line rounded-2xl border border-line bg-violet-bg p-3.5 text-sm leading-relaxed text-ink">
-                  {integratedRight}
-                </div>
-              )}
+              {integratedRight &&
+                (collapseListeningSpoilers ? (
+                  <details className="rounded-2xl border border-line bg-violet-bg p-3.5 text-sm leading-relaxed text-ink">
+                    <summary className="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-primary">
+                      🎧 Mở tóm tắt hội thoại / ví dụ bài giảng (Chế độ Luyện đề)
+                    </summary>
+                    <p className="mt-2 whitespace-pre-line">{integratedRight}</p>
+                  </details>
+                ) : (
+                  <div className="whitespace-pre-line rounded-2xl border border-line bg-violet-bg p-3.5 text-sm leading-relaxed text-ink">
+                    {integratedRight}
+                  </div>
+                ))}
             </div>
           )}
           {bullets.length > 0 && <ul className="list-disc pl-6 text-ink">{bullets.map((b) => <li key={b}>{b}</li>)}</ul>}

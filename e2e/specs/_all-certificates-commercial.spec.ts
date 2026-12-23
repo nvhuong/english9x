@@ -208,7 +208,7 @@ test.describe('All 5 Remaining Certificates Commercial Parity — TOEIC_SW, IELT
     const expectedSpecs = [
       { exam: 'TOEIC_SW', id: IDS.TOEIC_SW_FULL, q: 19, dur: 4800, secs: ['SPEAKING:11:1200', 'WRITING:8:3600'] },
       { exam: 'TOEIC_SW', id: IDS.TOEIC_SW_MINI, q: 8, dur: 1500, secs: ['SPEAKING:4:600', 'WRITING:4:900'] },
-      { exam: 'IELTS', id: IDS.IELTS_FULL, q: 85, dur: 9840, secs: ['LISTENING:40:1800', 'READING:40:3600', 'WRITING:2:3600', 'SPEAKING:3:840'] },
+      { exam: 'IELTS', id: IDS.IELTS_FULL, q: 85, dur: 9900, secs: ['LISTENING:40:1800', 'READING:40:3600', 'WRITING:2:3600', 'SPEAKING:3:900'] },
       { exam: 'IELTS', id: IDS.IELTS_MINI, q: 22, dur: 2100, secs: ['LISTENING:10:600', 'READING:10:720', 'WRITING:1:480', 'SPEAKING:1:300'] },
       { exam: 'TOEFL', id: IDS.TOEFL_FULL, q: 54, dur: 6960, secs: ['READING:20:2100', 'LISTENING:28:2160', 'SPEAKING:4:960', 'WRITING:2:1740'] },
       { exam: 'TOEFL', id: IDS.TOEFL_MINI, q: 23, dur: 1800, secs: ['READING:10:600', 'LISTENING:11:600', 'SPEAKING:1:240', 'WRITING:1:360'] },
@@ -372,11 +372,11 @@ test.describe('All 5 Remaining Certificates Commercial Parity — TOEIC_SW, IELT
     // Answer Q1 Map Labelling correctly ('E') and Q2 intentionally wrong ('D' instead of 'A')
     await page.locator('select').first().selectOption('E');
     await page.getByRole('button', { name: /Câu sau|Next/i }).click();
-    await page.locator('select').first().selectOption('D');
+    await page.locator('select').nth(1).selectOption('D');
 
     // Finish Listening -> Reading (T/F/NG & GAP_TYPED)
     await finishSection(page);
-    await page.getByRole('radio', { name: 'TRUE' }).click();
+    await page.getByRole('radio', { name: 'TRUE' }).first().click();
 
     // Finish Reading -> Writing Task 1 (verify Retina 1600x960 Grid Battery Dual-Axis Chart!)
     await finishSection(page);

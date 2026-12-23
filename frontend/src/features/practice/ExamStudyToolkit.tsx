@@ -283,6 +283,11 @@ export function ExamStudyToolkit({
   const [bandWT1, setBandWT1] = useState(6.5);
   const [bandWT2, setBandWT2] = useState(7.0);
   const [bandS, setBandS] = useState(6.5);
+  // TOEFL (0–30 × 4 = 0–120), VSTEP (0–10 × 4 rounded 0.5), APTIS (Core 0–50 + 4 skills 0–50 = 0–200), TOEIC_SW (0–200 × 2 = 0–400)
+  const [toeflScores, setToeflScores] = useState({ r: 26, l: 27, s: 24, w: 25 });
+  const [vstepScores, setVstepScores] = useState({ lRaw: 24, rRaw: 28, wT1: 6.5, wT2: 7.0, s: 6.5 });
+  const [aptisScores, setAptisScores] = useState({ core: 38, r: 40, l: 38, w: 40, s: 38 });
+  const [swScores, setSwScores] = useState({ s: 160, w: 170 });
   const [activeModuleId, setActiveModuleId] = useState<string>('');
 
   if (!cfg) return null;
@@ -310,22 +315,38 @@ export function ExamStudyToolkit({
           <span className="text-xs font-semibold text-muted">{cfg.subtitle}</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {examCode === 'IELTS' && (
-            <button
-              type="button"
-              data-testid="ielts-band-calculator-btn"
-              aria-expanded={calcOpen}
-              onClick={() => setCalcOpen((v) => !v)}
-              className={cn(
-                'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
-                calcOpen
-                  ? 'border-primary bg-primary text-on-primary shadow-xs'
-                  : 'border-line bg-surface text-ink hover:border-primary/50 hover:bg-sunken',
-              )}
-            >
-              {calcOpen ? '🧮 Đóng Máy tính Band IELTS ▴' : '🧮 Máy tính Band IELTS (AC / GT) ▾'}
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid={examCode === 'IELTS' ? 'ielts-band-calculator-btn' : `score-calculator-btn-${examCode}`}
+            aria-expanded={calcOpen}
+            onClick={() => setCalcOpen((v) => !v)}
+            className={cn(
+              'cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+              calcOpen
+                ? 'border-primary bg-primary text-on-primary shadow-xs'
+                : 'border-line bg-surface text-ink hover:border-primary/50 hover:bg-sunken',
+            )}
+          >
+            {examCode === 'IELTS'
+              ? calcOpen
+                ? '🧮 Đóng Máy tính Band IELTS ▴'
+                : '🧮 Máy tính Band IELTS (AC / GT) ▾'
+              : examCode === 'TOEFL'
+                ? calcOpen
+                  ? '🧮 Đóng Máy tính TOEFL 0–120 ▴'
+                  : '🧮 Máy tính Điểm TOEFL iBT (0–120) ▾'
+                : examCode === 'VSTEP'
+                  ? calcOpen
+                    ? '🧮 Đóng Máy tính Xét bậc VSTEP ▴'
+                    : '🧮 Máy tính Điểm & Xét Bậc VSTEP (B1–C1) ▾'
+                  : examCode === 'APTIS'
+                    ? calcOpen
+                      ? '🧮 Đóng Máy tính Hồ sơ CEFR Aptis ▴'
+                      : '🧮 Máy tính Điểm & Bậc CEFR Aptis (0–200) ▾'
+                    : calcOpen
+                      ? '🧮 Đóng Máy tính Điểm TOEIC S&W ▴'
+                      : '🧮 Máy tính Điểm TOEIC S&W (0–400) ▾'}
+          </button>
           <button
             type="button"
             data-testid="exam-toolkit-handbook-btn"
@@ -557,6 +578,285 @@ export function ExamStudyToolkit({
           </div>
         </div>
       )}
+
+      {examCode === 'TOEFL' && calcOpen && (() => {
+        const total = toeflScores.r + toeflScores.l + toeflScores.s + toeflScores.w;
+        const level = total >= 114 ? 'CEFR C2 (114–120)' : total >= 95 ? 'CEFR C1 (95–113)' : total >= 72 ? 'CEFR B2 (72–94)' : 'CEFR B1 (42–71)';
+        return (
+          <div data-testid="score-calculator-panel-TOEFL" className="flex flex-col gap-3 rounded-2xl border border-primary/35 bg-paper p-4 text-xs">
+            <p className="font-sans text-sm font-black text-ink">🧮 Máy tính Điểm ETS® TOEFL iBT® (Ấn bản 116 Phút • Thang 0–120)</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {(
+                [
+                  { k: 'r', label: '📖 Reading (20 câu)', note: 'Prose Summary = 2 điểm' },
+                  { k: 'l', label: '🎧 Listening (28 câu)', note: '3 Lectures + 2 Conversations' },
+                  { k: 's', label: '🎙️ Speaking (4 Tasks)', note: 'Rubric 0–4 → Scaled 0–30' },
+                  { k: 'w', label: '✍️ Writing (2 Tasks)', note: 'Integrated + Academic Discussion' },
+                ] as const
+              ).map((item) => (
+                <div key={item.k} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                  <div className="flex items-center justify-between font-bold text-ink">
+                    <label htmlFor={`toefl-calc-${item.k}`}>{item.label}</label>
+                    <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{toeflScores[item.k]}/30</span>
+                  </div>
+                  <input
+                    id={`toefl-calc-${item.k}`}
+                    type="range"
+                    min={0}
+                    max={30}
+                    value={toeflScores[item.k]}
+                    onChange={(e) => setToeflScores((s) => ({ ...s, [item.k]: Number(e.target.value) }))}
+                    className="w-full accent-primary"
+                  />
+                  <span className="text-[11px] text-muted">{item.note}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-surface px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-ink">Tổng điểm TOEFL iBT dự báo:</span>
+                <span data-testid="calc-toefl-total" className="rounded-lg bg-primary px-2.5 py-0.5 font-mono text-base font-black text-on-primary">
+                  {total} / 120
+                </span>
+                <Badge tone="mint">{level}</Badge>
+              </div>
+              <span className="font-mono text-muted">
+                {toeflScores.r} + {toeflScores.l} + {toeflScores.s} + {toeflScores.w} = <strong className="text-primary">{total}</strong>
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+
+      {examCode === 'VSTEP' && calcOpen && (() => {
+        const l10 = Math.round((vstepScores.lRaw / 35) * 20) / 2;
+        const r10 = Math.round((vstepScores.rRaw / 40) * 20) / 2;
+        const w10 = Math.round(((vstepScores.wT1 + 2 * vstepScores.wT2) / 3) * 2) / 2;
+        const mean = (l10 + r10 + w10 + vstepScores.s) / 4;
+        const overall = Math.round(mean * 2) / 2;
+        const tier =
+          overall >= 8.5
+            ? 'Đạt Bậc 5 — C1 (8.5 – 10.0)'
+            : overall >= 6.0
+              ? 'Đạt Bậc 4 — B2 (6.0 – 8.0)'
+              : overall >= 4.0
+                ? 'Đạt Bậc 3 — B1 (4.0 – 5.5)'
+                : 'Chưa xét bậc (< 4.0)';
+        return (
+          <div data-testid="score-calculator-panel-VSTEP" className="flex flex-col gap-3 rounded-2xl border border-primary/35 bg-paper p-4 text-xs">
+            <p className="font-sans text-sm font-black text-ink">🧮 Máy tính Quy đổi Điểm &amp; Xét Bậc VSTEP Bộ GD&amp;ĐT (Thang 10.0 • Làm tròn 0.5)</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between font-bold text-ink">
+                  <label htmlFor="vstep-calc-l">🎧 Nghe ({vstepScores.lRaw}/35)</label>
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{l10.toFixed(1)}</span>
+                </div>
+                <input
+                  id="vstep-calc-l"
+                  type="range"
+                  min={0}
+                  max={35}
+                  value={vstepScores.lRaw}
+                  onChange={(e) => setVstepScores((s) => ({ ...s, lRaw: Number(e.target.value) }))}
+                  className="w-full accent-primary"
+                />
+                <span className="text-[11px] text-muted">35 câu • 40 phút</span>
+              </div>
+              <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between font-bold text-ink">
+                  <label htmlFor="vstep-calc-r">📖 Đọc ({vstepScores.rRaw}/40)</label>
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{r10.toFixed(1)}</span>
+                </div>
+                <input
+                  id="vstep-calc-r"
+                  type="range"
+                  min={0}
+                  max={40}
+                  value={vstepScores.rRaw}
+                  onChange={(e) => setVstepScores((s) => ({ ...s, rRaw: Number(e.target.value) }))}
+                  className="w-full accent-primary"
+                />
+                <span className="text-[11px] text-muted">40 câu • 60 phút</span>
+              </div>
+              <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between font-bold text-ink">
+                  <span>✍️ Viết (T1 + 2×T2)/3</span>
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{w10.toFixed(1)}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    aria-label="Điểm VSTEP Viết Task 1"
+                    type="number"
+                    min={0}
+                    max={10}
+                    step={0.5}
+                    value={vstepScores.wT1}
+                    onChange={(e) => setVstepScores((s) => ({ ...s, wT1: Math.max(0, Math.min(10, Number(e.target.value) || 0)) }))}
+                    className="rounded-md border border-edge bg-paper px-2 py-1 font-mono font-bold text-ink"
+                  />
+                  <input
+                    aria-label="Điểm VSTEP Viết Task 2"
+                    type="number"
+                    min={0}
+                    max={10}
+                    step={0.5}
+                    value={vstepScores.wT2}
+                    onChange={(e) => setVstepScores((s) => ({ ...s, wT2: Math.max(0, Math.min(10, Number(e.target.value) || 0)) }))}
+                    className="rounded-md border border-edge bg-paper px-2 py-1 font-mono font-bold text-ink"
+                  />
+                </div>
+                <span className="text-[11px] text-muted">Thư (×1) + Luận (×2)</span>
+              </div>
+              <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between font-bold text-ink">
+                  <label htmlFor="vstep-calc-s">🎙️ Nói (3 Phần)</label>
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{vstepScores.s.toFixed(1)}</span>
+                </div>
+                <input
+                  id="vstep-calc-s"
+                  type="range"
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  value={vstepScores.s}
+                  onChange={(e) => setVstepScores((s) => ({ ...s, s: Number(e.target.value) }))}
+                  className="w-full accent-primary"
+                />
+                <span className="text-[11px] text-muted">5.75 → 6.0 (Đỗ B2) • 8.25 → 8.5 (Đỗ C1)</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-surface px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-ink">Kết quả xét bậc VSTEP:</span>
+                <span data-testid="calc-vstep-overall" className="rounded-lg bg-primary px-2.5 py-0.5 font-mono text-base font-black text-on-primary">
+                  {overall.toFixed(1)} / 10.0
+                </span>
+                <Badge tone="mint">{tier}</Badge>
+              </div>
+              <span className="font-mono text-muted">
+                TB 4 kỹ năng: <strong className="text-ink">{mean.toFixed(2)}</strong> → làm tròn 0.5 thành <strong className="text-primary">{overall.toFixed(1)}</strong>
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+
+      {examCode === 'APTIS' && calcOpen && (() => {
+        const total = aptisScores.r + aptisScores.l + aptisScores.w + aptisScores.s;
+        const boosted = aptisScores.core >= 36 ? total + 4 : total;
+        const grade =
+          boosted >= 180
+            ? 'CEFR Grade C (C1 / C2)'
+            : boosted >= 152
+              ? 'CEFR Grade B2'
+              : boosted >= 112
+                ? 'CEFR Grade B1'
+                : boosted >= 68
+                  ? 'CEFR Grade A2'
+                  : 'CEFR Grade A1';
+        return (
+          <div data-testid="score-calculator-panel-APTIS" className="flex flex-col gap-3 rounded-2xl border border-primary/35 bg-paper p-4 text-xs">
+            <p className="font-sans text-sm font-black text-ink">🧮 Máy tính Điểm &amp; Hồ Sơ CEFR British Council Aptis ESOL (0–200 + Core Grammar/Vocab)</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {(
+                [
+                  { k: 'core', label: '🧩 Core G&V', note: 'Quyết định nâng bậc biên' },
+                  { k: 'r', label: '📖 Reading', note: '0–50 điểm' },
+                  { k: 'l', label: '🎧 Listening', note: '0–50 điểm' },
+                  { k: 'w', label: '✍️ Writing', note: 'Dual-Register P4' },
+                  { k: 's', label: '🎙️ Speaking', note: '4 Parts (0–50)' },
+                ] as const
+              ).map((item) => (
+                <div key={item.k} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                  <div className="flex items-center justify-between font-bold text-ink">
+                    <label htmlFor={`aptis-calc-${item.k}`}>{item.label}</label>
+                    <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{aptisScores[item.k]}/50</span>
+                  </div>
+                  <input
+                    id={`aptis-calc-${item.k}`}
+                    type="range"
+                    min={0}
+                    max={50}
+                    value={aptisScores[item.k]}
+                    onChange={(e) => setAptisScores((s) => ({ ...s, [item.k]: Number(e.target.value) }))}
+                    className="w-full accent-primary"
+                  />
+                  <span className="text-[11px] text-muted">{item.note}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-surface px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-ink">Tổng điểm 4 kỹ năng Aptis:</span>
+                <span data-testid="calc-aptis-total" className="rounded-lg bg-primary px-2.5 py-0.5 font-mono text-base font-black text-on-primary">
+                  {total} / 200
+                </span>
+                <Badge tone="mint">{grade}</Badge>
+              </div>
+              <span className="font-mono text-muted">Core Grammar &amp; Vocab: {aptisScores.core}/50</span>
+            </div>
+          </div>
+        );
+      })()}
+
+      {examCode === 'TOEIC_SW' && calcOpen && (() => {
+        const total = swScores.s + swScores.w;
+        const level =
+          total >= 360 ? 'CEFR C1 • Executive S&W (Level 8)' : total >= 310 ? 'CEFR B2 • Business S&W (Level 7)' : total >= 240 ? 'CEFR B1 • Workplace S&W (Level 6)' : 'Developing S&W';
+        return (
+          <div data-testid="score-calculator-panel-TOEIC_SW" className="flex flex-col gap-3 rounded-2xl border border-primary/35 bg-paper p-4 text-xs">
+            <p className="font-sans text-sm font-black text-ink">🧮 Máy tính Điểm ETS® TOEIC® Speaking &amp; Writing (0–400 Điểm • Bước 10)</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between font-bold text-ink">
+                  <label htmlFor="sw-calc-s">🎙️ TOEIC Speaking (Q1–11)</label>
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{swScores.s} / 200</span>
+                </div>
+                <input
+                  id="sw-calc-s"
+                  type="range"
+                  min={0}
+                  max={200}
+                  step={10}
+                  value={swScores.s}
+                  onChange={(e) => setSwScores((s) => ({ ...s, s: Number(e.target.value) }))}
+                  className="w-full accent-primary"
+                />
+                <span className="text-[11px] text-muted">160–180 = B2 • 190–200 = C1 (ETS Level 8)</span>
+              </div>
+              <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3">
+                <div className="flex items-center justify-between font-bold text-ink">
+                  <label htmlFor="sw-calc-w">✍️ TOEIC Writing (Q1–8)</label>
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-sm font-black text-primary">{swScores.w} / 200</span>
+                </div>
+                <input
+                  id="sw-calc-w"
+                  type="range"
+                  min={0}
+                  max={200}
+                  step={10}
+                  value={swScores.w}
+                  onChange={(e) => setSwScores((s) => ({ ...s, w: Number(e.target.value) }))}
+                  className="w-full accent-primary"
+                />
+                <span className="text-[11px] text-muted">170–190 = B2+ • 200 = C1 (ETS Level 9)</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-surface px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-ink">Tổng điểm TOEIC S&amp;W:</span>
+                <span data-testid="calc-toeic-sw-total" className="rounded-lg bg-primary px-2.5 py-0.5 font-mono text-base font-black text-on-primary">
+                  {total} / 400
+                </span>
+                <Badge tone="mint">{level}</Badge>
+              </div>
+              <span className="font-mono text-muted">
+                {swScores.s} (Speaking) + {swScores.w} (Writing) = <strong className="text-primary">{total}</strong>
+              </span>
+            </div>
+          </div>
+        );
+      })()}
 
       {handbookOpen && (
         <div

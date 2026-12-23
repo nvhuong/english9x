@@ -109,7 +109,7 @@ function isRapidMiniExam(e: MockExamSummary): boolean {
       return e.totalQuestions >= 18 && e.totalQuestions <= 34 && e.totalDurationSec <= 2700;
     case 'TOEFL':
     case 'APTIS':
-      return e.totalQuestions >= 18 && e.totalQuestions <= 32 && e.totalDurationSec <= 2400;
+      return e.totalQuestions >= 18 && e.totalQuestions <= 32 && e.totalDurationSec <= 2700;
     default:
       return e.totalDurationSec <= 2400;
   }
@@ -128,7 +128,7 @@ function formatSwitcherLabels(examCode: string): { full: string; mini: string } 
     case 'VSTEP':
       return { full: '🏆 Full Test 80 câu Bộ GD&ĐT (172 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (35 phút)' };
     case 'APTIS':
-      return { full: '🏆 Full Test 58 câu Hội Đồng Anh (127 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (30 phút)' };
+      return { full: '🏆 Full Test 58 câu Hội Đồng Anh (127–130 phút)', mini: '⚡ Mini-Test 4 Kỹ năng (30–35 phút)' };
     default:
       return { full: '🏆 Full Test Chuẩn Quốc Tế', mini: '⚡ Mini-Test Nước Rút (25–35 phút)' };
   }
@@ -202,7 +202,7 @@ export default function VirtualExamHallPage() {
   const [showMiniTests, setShowMiniTests] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [formatFilter, setFormatFilter] = useState<'ALL' | 'FULL_200' | 'MINI_50'>('ALL');
-  const [variantFilter, setVariantFilter] = useState<'ALL' | 'AC' | 'GT'>('ALL');
+  const [variantFilter, setVariantFilter] = useState<'ALL' | 'AC' | 'GT' | 'GENERAL' | 'ADVANCED'>('ALL');
   const activeSavedExams = useMemo(() => exams.filter((e) => Boolean(e.activeAttemptId)), [exams]);
   const multiPartExams = useMemo(() => exams.filter((e) => e.sections.length >= 2), [exams]);
   const miniTestsCount = exams.length - multiPartExams.length;
@@ -214,13 +214,22 @@ export default function VirtualExamHallPage() {
       multiPartExams.some((e) => e.examCode === 'IELTS' && e.variant === 'GT'),
     [multiPartExams],
   );
+  const hasAptisVariants = useMemo(
+    () =>
+      multiPartExams.some((e) => e.examCode === 'APTIS' && e.variant === 'GENERAL') &&
+      multiPartExams.some((e) => e.examCode === 'APTIS' && e.variant === 'ADVANCED'),
+    [multiPartExams],
+  );
   const switcherLabels = useMemo(() => formatSwitcherLabels(selectedExam), [selectedExam]);
 
   // By default show full multi-section official exam simulators (avoid cluttering with 1-section chapter quizzes)
   const officialSimulators = useMemo(() => {
     const base = !showMiniTests && multiPartExams.length > 0 ? multiPartExams : exams;
     const pool = base.filter((e) => {
-      if (variantFilter !== 'ALL' && e.examCode === 'IELTS' && (e.variant ?? '').toUpperCase() !== variantFilter) {
+      if ((variantFilter === 'AC' || variantFilter === 'GT') && e.examCode === 'IELTS' && (e.variant ?? '').toUpperCase() !== variantFilter) {
+        return false;
+      }
+      if ((variantFilter === 'GENERAL' || variantFilter === 'ADVANCED') && e.examCode === 'APTIS' && (e.variant ?? '').toUpperCase() !== variantFilter) {
         return false;
       }
       if (formatFilter === 'FULL_200') return isFullLengthOfficialExam(e);
@@ -391,6 +400,36 @@ export default function VirtualExamHallPage() {
           </div>
         )}
 
+        {/* British Council Aptis ESOL General (A1–C) vs Advanced (B1–C2) Track Switcher */}
+        {selectedExam === 'APTIS' && hasAptisVariants && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5" data-testid="aptis-variant-switcher">
+            <span className="mr-1 text-xs font-bold text-muted">Cấp độ Aptis ESOL:</span>
+            {(
+              [
+                { id: 'ALL', label: '🌐 Tất cả Aptis (General & Advanced)' },
+                { id: 'GENERAL', label: '🇬🇧 Aptis General (CEFR A1 – C)' },
+                { id: 'ADVANCED', label: '🏅 Aptis Advanced (CEFR B1 – C2)' },
+              ] as const
+            ).map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                data-testid={`aptis-variant-${v.id}`}
+                aria-pressed={variantFilter === v.id}
+                onClick={() => setVariantFilter(v.id)}
+                className={cn(
+                  'cursor-pointer rounded-xl border px-3 py-1 text-xs font-extrabold transition-colors',
+                  variantFilter === v.id
+                    ? 'border-primary bg-primary text-on-primary shadow-2xs'
+                    : 'border-line bg-surface text-ink hover:border-primary/40 hover:bg-sunken',
+                )}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Compact 1-Line User-Scoped AI Package Strip */}
         {authStatus === 'authenticated' && aiStatus.data && (
           <div
@@ -533,6 +572,10 @@ export default function VirtualExamHallPage() {
                           <Badge tone="violet">🎓 Academic (AC)</Badge>
                         ) : exam.variant === 'GT' ? (
                           <Badge tone="sky">🌏 General Training (GT)</Badge>
+                        ) : exam.variant === 'GENERAL' ? (
+                          <Badge tone="sky">🇬🇧 Aptis General (A1–C)</Badge>
+                        ) : exam.variant === 'ADVANCED' ? (
+                          <Badge tone="violet">🏅 Aptis Advanced (B1–C2)</Badge>
                         ) : (
                           exam.variant && <Badge tone="neutral">{exam.variant}</Badge>
                         )}

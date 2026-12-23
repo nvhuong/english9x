@@ -5,7 +5,7 @@ import { publicKey } from '../../app/stores/context';
 import { Badge, Button, Dialog, QuestionNavigator, cn, type NavigatorSegment } from '../../design';
 import { DEFAULT_AUTOSAVE_MS, autosaveIntervalMs, examApi } from './examApi';
 import { ExamImage } from './ExamImage';
-import { isAnswered, kindOfQuestion, optionsOf, text } from './kinds';
+import { isAnswered, kindOfQuestion, optionsOf, stringsOf, text } from './kinds';
 import { ListeningPlayer } from './ListeningPlayer';
 import { QuestionInput } from './QuestionInput';
 import { ReadingSplitView, type ExamFontScale } from './ReadingSplitView';
@@ -344,8 +344,8 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
   const defaultClusterGroup = Boolean(
     cur &&
       ((view.examCode === 'TOEIC' && /^TOEIC_P[3467]_/.test(cur.q.typeCode)) ||
-        // Official IELTS CDI exams (Full 40Q & Mini 10–14Q) show the whole Part/Passage question sheet at once
-        (view.examCode === 'IELTS' && flat.length >= 8) ||
+        // Official IELTS CDI, MOET VSTEP Reading & British Council Aptis show the full Part/Passage question sheet at once
+        ((view.examCode === 'IELTS' || view.examCode === 'APTIS' || view.examCode === 'VSTEP') && flat.length >= 8) ||
         practiceMode),
   );
   const isQuestionCluster = canClusterGroup && (groupViewOverride ?? defaultClusterGroup);
@@ -370,10 +370,10 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
     field?.focus({ preventScroll: true });
   }, [index, isQuestionCluster, curQuestionId]);
 
-  // Real IELTS CDI footer: one segment per Part (Listening) / Passage (Reading), only the current one expanded
+  // Segmented bottom dock for multi-group IELTS CDI & Aptis ESOL sections (TOEFL keeps flat 1..N row per ETS TestReady)
   const navSegments = useMemo<NavigatorSegment[] | undefined>(() => {
-    if (view.examCode !== 'IELTS' || section.groups.length < 2) return undefined;
-    const label = section.skill === 'READING' ? 'Passage' : 'Part';
+    if ((view.examCode !== 'IELTS' && view.examCode !== 'APTIS') || section.groups.length < 2) return undefined;
+    const label = section.skill === 'READING' ? 'Passage' : section.skill === 'SPEAKING' || section.skill === 'WRITING' ? 'Task' : 'Part';
     let start = 0;
     return section.groups.map((g, gi) => {
       const seg = { label: `${label} ${gi + 1}`, start, end: start + g.questions.length - 1 };
@@ -418,10 +418,11 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
   const candidateCode = `E9X-${view.attemptId.slice(0, 6).toUpperCase()}`;
 
   const isIelts = view.examCode === 'IELTS';
-  // IELTS moves one question at a time (the cluster stays on screen and scrolls); TOEIC clusters jump set by set
-  const prevStepIndex = !isIelts && isQuestionCluster && clusterEntries.length > 0 ? clusterEntries[0]!.idx - 1 : index - 1;
+  const stepOneByOneInCluster = view.examCode !== 'TOEIC' || practiceMode;
+  // IELTS, Aptis & VSTEP move one question at a time (scrolling within the sheet); strict TOEIC jumps 3-question set by set
+  const prevStepIndex = !stepOneByOneInCluster && isQuestionCluster && clusterEntries.length > 0 ? clusterEntries[0]!.idx - 1 : index - 1;
   const nextStepIndex =
-    !isIelts && isQuestionCluster && clusterEntries.length > 0
+    !stepOneByOneInCluster && isQuestionCluster && clusterEntries.length > 0
       ? clusterEntries[clusterEntries.length - 1]!.idx + 1
       : index + 1;
 
@@ -825,39 +826,188 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
             );
           })()}
         </>
-      ) : isIelts && kind === 'ESSAY' ? (
-        <div className="grid gap-5 md:grid-cols-2" data-testid="ielts-writing-split-view">
-          <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-edge/50 bg-paper p-4 sm:p-5 md:max-h-[72vh] md:overflow-y-auto">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs font-extrabold uppercase tracking-wider text-primary">
-              <span>
-                {cur.q.typeCode === 'IELTS_W_GT_TASK1'
-                  ? '✉️ IELTS General Training Writing Task 1 (≥150 words)'
-                  : cur.q.typeCode === 'IELTS_W_AC_TASK1'
-                    ? '📊 IELTS Academic Writing Task 1 (≥150 words)'
-                    : '📝 IELTS Writing Task 2 Essay (≥250 words)'}
-              </span>
-              <span className="text-muted">
-                {cur.q.typeCode === 'IELTS_W_TASK2' ? '~40 phút • Hệ số ×2' : '~20 phút • Hệ số ×1'}
-              </span>
+      ) : kind === 'ESSAY' ? (
+        (() => {
+          const draft = typeof sync.values[cur.q.questionId] === 'string' ? (sync.values[cur.q.questionId] as string) : '';
+          const keywords = stringsOf(cur.q.content.keywords);
+          const studentPosts = stringsOf(cur.q.content.studentPosts);
+          const inboxStimulus =
+            text(cur.q.content.receivedEmail) ||
+            text(cur.q.content.receivedMessage) ||
+            text(cur.q.content.clubNotice) ||
+            text(cur.q.content.clubContext);
+          const readingPassage = text(cur.q.content.readingPassage);
+          const lecturePoints = text(cur.q.content.lecturePoints);
+          const professorPrompt = text(cur.q.content.professorPrompt);
+          const hideSpoilers = Boolean(audioId) && !practiceMode;
+          const collapseSpoilers = Boolean(audioId) && practiceMode;
+          const matchKw = (kw: string) => {
+            const cleanKw = kw.trim().toLowerCase();
+            if (!cleanKw) return false;
+            const stem = cleanKw.length >= 5 && cleanKw.endsWith('e') ? cleanKw.slice(0, -1) : cleanKw;
+            const esc = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return new RegExp(`\\b${esc}[a-z]*`, 'i').test(draft);
+          };
+          const matchedCount = keywords.filter(matchKw).length;
+          const sentenceBreaks = draft
+            .trim()
+            .split(/[.!?]+/)
+            .map((s) => s.trim())
+            .filter(Boolean).length;
+
+          const headerTitle =
+            cur.q.typeCode === 'IELTS_W_GT_TASK1'
+              ? '✉️ IELTS General Training Writing Task 1 (≥150 words)'
+              : cur.q.typeCode === 'IELTS_W_AC_TASK1'
+                ? '📊 IELTS Academic Writing Task 1 (≥150 words)'
+                : cur.q.typeCode === 'IELTS_W_TASK2'
+                  ? '📝 IELTS Writing Task 2 Essay (≥250 words)'
+                  : cur.q.typeCode === 'TOEFL_W_INTEGRATED'
+                    ? '🎓 ETS® TOEFL iBT® Integrated Writing (Reading + Lecture • 20 Minutes)'
+                    : cur.q.typeCode === 'TOEFL_W_ACADEMIC_DISCUSSION'
+                      ? '💬 ETS® TOEFL iBT® Writing for an Academic Discussion (10 Minutes)'
+                      : cur.q.typeCode === 'VSTEP_W_TASK1_INTERACTION'
+                        ? '✉️ VSTEP Kỹ năng Viết — Task 1 Thư / Email phản hồi (≥120 từ)'
+                        : cur.q.typeCode === 'VSTEP_W_TASK2_ESSAY'
+                          ? '📝 VSTEP Kỹ năng Viết — Task 2 Bài luận học thuật (≥250 từ)'
+                          : cur.q.typeCode === 'APTIS_W_DUAL_REGISTER_EMAIL'
+                            ? '🇬🇧 Aptis ESOL Writing Part 4 — Dual-Register Club Emails'
+                            : cur.q.typeCode === 'APTIS_W_SHORT_TEXT_CHAT'
+                              ? '💬 Aptis ESOL Writing Parts 1–3 — Member Chat & Short Responses'
+                              : cur.q.typeCode === 'TOEIC_SW_W_PICTURE_SENTENCE'
+                                ? '🖼️ ETS® TOEIC® Writing Q1–5 — Viết 1 câu theo Tranh & 2 Từ khoá'
+                                : cur.q.typeCode === 'TOEIC_SW_W_EMAIL_RESPONSE'
+                                  ? '📨 ETS® TOEIC® Writing Q6–7 — Phản hồi Email Doanh nghiệp (10 phút)'
+                                  : '📝 ETS® TOEIC® Writing Q8 — Opinion Essay (30 phút • ≥300 từ)';
+
+          const headerHint =
+            cur.q.typeCode === 'IELTS_W_TASK2' || cur.q.typeCode === 'VSTEP_W_TASK2_ESSAY'
+              ? '~40 phút • Hệ số ×2'
+              : cur.q.typeCode === 'IELTS_W_AC_TASK1' || cur.q.typeCode === 'IELTS_W_GT_TASK1' || cur.q.typeCode === 'VSTEP_W_TASK1_INTERACTION'
+                ? '~20 phút • Hệ số ×1'
+                : cur.q.typeCode === 'TOEFL_W_ACADEMIC_DISCUSSION'
+                  ? '10 phút • ≥100 từ'
+                  : cur.q.typeCode === 'TOEFL_W_INTEGRATED'
+                    ? '20 phút • 150–225 từ'
+                    : '';
+
+          return (
+            <div
+              className="grid gap-5 md:grid-cols-2"
+              data-testid={isIelts ? 'ielts-writing-split-view' : 'writing-split-view'}
+              data-exam-writing={view.examCode}
+            >
+              <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-edge/50 bg-paper p-4 sm:p-5 md:max-h-[72vh] md:overflow-y-auto">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs font-extrabold uppercase tracking-wider text-primary">
+                  <span>{headerTitle}</span>
+                  {headerHint && <span className="text-muted">{headerHint}</span>}
+                </div>
+                {keywords.length > 0 && (
+                  <div
+                    data-testid="keyword-check-bar"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-sunken px-3.5 py-2 font-sans text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-ink">
+                        Từ khoá bắt buộc ({matchedCount}/{keywords.length}):
+                      </span>
+                      {keywords.map((kw) => {
+                        const hit = matchKw(kw);
+                        return (
+                          <span
+                            key={kw}
+                            data-testid={`keyword-pill-${kw}`}
+                            data-matched={hit ? 'true' : 'false'}
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 font-mono font-bold transition-colors',
+                              hit ? 'border-success/40 bg-success-bg text-success' : 'border-line bg-surface text-ink',
+                            )}
+                          >
+                            <span aria-hidden="true">{hit ? '✓' : '○'}</span> {kw}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    {sentenceBreaks > 1 && (
+                      <span className="font-bold text-warning">
+                        ⚠️ TOEIC Q1–5 yêu cầu viết trong 1 câu duy nhất (hiện có {sentenceBreaks} câu)
+                      </span>
+                    )}
+                  </div>
+                )}
+                {inboxStimulus && (
+                  <div className="whitespace-pre-line rounded-xl border border-line bg-surface p-3.5 font-serif text-sm leading-relaxed text-ink">
+                    {inboxStimulus}
+                  </div>
+                )}
+                {readingPassage && (
+                  <div className="whitespace-pre-line rounded-xl border border-line bg-surface p-3.5 text-sm leading-relaxed text-ink">
+                    <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-primary">Academic Reading Passage</p>
+                    {readingPassage}
+                  </div>
+                )}
+                {!hideSpoilers &&
+                  lecturePoints &&
+                  (collapseSpoilers ? (
+                    <details className="rounded-xl border border-line bg-sky-bg p-3.5 text-sm leading-relaxed text-ink">
+                      <summary className="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-sky">
+                        🎧 Mở gợi ý luận điểm bài giảng (Chế độ Luyện đề)
+                      </summary>
+                      <p className="mt-2 whitespace-pre-line">{lecturePoints}</p>
+                    </details>
+                  ) : (
+                    <div className="whitespace-pre-line rounded-xl border border-line bg-sky-bg p-3.5 text-sm leading-relaxed text-ink">
+                      <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-sky">Lecture Counter-Points</p>
+                      {lecturePoints}
+                    </div>
+                  ))}
+                {hideSpoilers && lecturePoints && (
+                  <div className="rounded-xl border border-info/30 bg-info-bg px-3.5 py-2.5 text-xs font-bold text-info">
+                    🎧 Lắng nghe bài giảng phản biện ở trình phát phía trên và tốc ký vào &ldquo;Bảng nháp&rdquo; (ẩn nội dung bài nghe chuẩn phòng thi ETS).
+                  </div>
+                )}
+                {professorPrompt && (
+                  <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-3.5">
+                    <p className="font-sans text-sm font-extrabold text-primary">{professorPrompt}</p>
+                    {studentPosts.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        {studentPosts.map((post) => (
+                          <div key={post} className="rounded-xl border border-line bg-paper p-3 text-xs leading-relaxed text-ink">
+                            {post}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <p className="whitespace-pre-line font-serif text-base leading-relaxed text-ink">
+                  {text(cur.q.content.prompt)}
+                </p>
+                {imageId && <ExamImage key={imageId} mediaId={imageId} />}
+              </div>
+              <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-4 shadow-xs sm:p-5">
+                <WritingEditor
+                  value={draft}
+                  onChange={(v) => sync.setValue(cur.q.questionId, v)}
+                  minWords={typeof cur.q.content.minWords === 'number' ? cur.q.content.minWords : undefined}
+                />
+              </div>
             </div>
-            <p className="whitespace-pre-line font-serif text-base leading-relaxed text-ink">
-              {text(cur.q.content.prompt)}
-            </p>
-            {imageId && <ExamImage key={imageId} mediaId={imageId} />}
-          </div>
-          <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-4 shadow-xs sm:p-5">
-            <WritingEditor
-              value={typeof sync.values[cur.q.questionId] === 'string' ? (sync.values[cur.q.questionId] as string) : ''}
-              onChange={(v) => sync.setValue(cur.q.questionId, v)}
-              minWords={typeof cur.q.content.minWords === 'number' ? cur.q.content.minWords : undefined}
-            />
-          </div>
-        </div>
+          );
+        })()
       ) : (
         <>
           {imageId && <ExamImage key={imageId} mediaId={imageId} />}
           {kind === 'SPEAKING_RESPONSE' && (
-            <QuestionInput kind={kind} content={cur.q.content} value={undefined} onChange={() => undefined} number={index + 1} />
+            <QuestionInput
+              kind={kind}
+              content={cur.q.content}
+              value={undefined}
+              onChange={() => undefined}
+              number={index + 1}
+              hideListeningSpoilers={Boolean(audioId) && !practiceMode}
+              collapseListeningSpoilers={Boolean(audioId) && practiceMode}
+            />
           )}
           {isIelts && kind === 'SPEAKING_RESPONSE' && cur.q.typeCode === 'IELTS_S_PART2' && !scratchOpen && (
             <div>
@@ -1196,27 +1346,14 @@ export function ExamRoom({ view, onView, onRefresh, initialPracticeMode = false,
         >
           <div className="mx-auto flex max-w-[92rem] flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
             <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto">
-              {isIelts ? (
-                <QuestionNavigator
-                  compact
-                  segments={navSegments}
-                  className="min-w-0 flex-1"
-                  questions={navQuestions}
-                  currentId={cur.q.questionId}
-                  onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
-                />
-              ) : (
-                <>
-                  <div className="max-h-[26rem] overflow-y-auto pr-1">
-                    <QuestionNavigator
-                      questions={navQuestions}
-                      currentId={cur.q.questionId}
-                      onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
-                    />
-                  </div>
-                  <span className="hidden text-xs text-muted xl:inline">{t('keys.help')}</span>
-                </>
-              )}
+              <QuestionNavigator
+                compact
+                segments={navSegments}
+                className="min-w-0 flex-1"
+                questions={navQuestions}
+                currentId={cur.q.questionId}
+                onSelect={(id) => go(flat.findIndex((f) => f.q.questionId === id))}
+              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-1.5 sm:justify-end sm:gap-2">
